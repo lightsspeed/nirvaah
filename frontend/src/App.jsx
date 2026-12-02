@@ -3276,7 +3276,7 @@ export default function App() {
 function BudgetPlanPanel({ plan, busy, onSave }) {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState({
-        monthly_total: plan?.monthly_total || '',
+        monthly_total: plan?.monthly_total || plan?.total || '',
         needs_pct: plan?.needs_pct ?? 50,
         wants_pct: plan?.wants_pct ?? 30,
         savings_pct: plan?.savings_pct ?? 20,
@@ -3284,13 +3284,16 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
 
     useEffect(() => {
         setDraft({
-            monthly_total: plan?.monthly_total || '',
+            // Show the envelope that is actually being used. With no manual
+            // envelope this is the recorded income, so an income transaction
+            // pre-fills the field without pinning it.
+            monthly_total: plan?.monthly_total || plan?.total || '',
             needs_pct: plan?.needs_pct ?? 50,
             wants_pct: plan?.wants_pct ?? 30,
             savings_pct: plan?.savings_pct ?? 20,
         });
         setEditing(false);
-    }, [plan?.month, plan?.monthly_total, plan?.needs_pct, plan?.wants_pct, plan?.savings_pct]);
+    }, [plan?.month, plan?.monthly_total, plan?.total, plan?.needs_pct, plan?.wants_pct, plan?.savings_pct]);
 
     const pctTotal = Number(draft.needs_pct || 0) + Number(draft.wants_pct || 0) + Number(draft.savings_pct || 0);
     const valid = Math.abs(pctTotal - 100) <= 0.01;
@@ -3298,7 +3301,16 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
     const submit = e => {
         e.preventDefault();
         if (!valid) return;
-        onSave({ ...draft, month: plan.month });
+        const entered = Number(draft.monthly_total || 0);
+        // Leaving the auto value untouched keeps the envelope dynamic, so a
+        // later income transaction still updates it.
+        const followsAutomaticTotal = plan?.total_source !== 'manual'
+            && entered === Number(plan?.total || 0);
+        onSave({
+            ...draft,
+            monthly_total: followsAutomaticTotal ? 0 : entered,
+            month: plan.month,
+        });
         setEditing(false);
     };
 
@@ -3368,7 +3380,7 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
                             type="number"
                             min="0"
                             step="any"
-                            placeholder="0 = use limits / income"
+                            placeholder="0 = auto"
                             value={draft.monthly_total}
                             onChange={e => setDraft(prev => ({ ...prev, monthly_total: e.target.value }))}
                         />

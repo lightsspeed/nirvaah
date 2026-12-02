@@ -222,10 +222,14 @@ def budget_overview(db, user, month: str | None, today: date) -> dict:
 
     if monthly_total > money.ZERO:
         total, source = monthly_total, "manual"
+    elif income > money.ZERO:
+        # 50/30/20 is a plan for income, so a recorded income is the natural
+        # envelope. It is only a default: a saved envelope above still wins.
+        total, source = income, "income"
     elif micro_total > money.ZERO:
         total, source = micro_total, "micro"
     else:
-        total, source = income, "income"
+        total, source = money.ZERO, "none"
 
     txns = (db.query(models.Transaction)
             .filter_by(user_id=user.id)
@@ -261,6 +265,7 @@ def budget_overview(db, user, month: str | None, today: date) -> dict:
         "monthly_total": money.number(monthly_total),
         "total": money.number(total),
         "total_source": source,
+        "income": money.number(income),
         "micro_total": money.number(micro_total),
         "spent_total": money.number(spent_total),
         "needs_pct": float(pcts["needs"]),

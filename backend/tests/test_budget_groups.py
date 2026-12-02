@@ -126,6 +126,30 @@ def test_plan_falls_back_to_micro_budgets_when_no_envelope_is_set(client):
     }
 
 
+def test_income_prefills_the_envelope_and_beats_micro_limits(client):
+    _tx(client, "income", 80000, "Salary", 1)
+    client.post("/api/budgets", json={"category": "Groceries", "monthly_limit": 30000, "month": "2026-11"})
+
+    plan = client.get("/api/budget-plan", params={"month": "2026-11"}).json()
+    assert plan["income"] == 80000
+    assert plan["total"] == 80000
+    assert plan["total_source"] == "income"
+    assert {g["key"]: g["budget"] for g in plan["groups"]} == {
+        "needs": 40000.0, "wants": 24000.0, "savings": 16000.0,
+    }
+
+
+def test_a_saved_envelope_still_overrides_income(client):
+    _tx(client, "income", 80000, "Salary", 1)
+    client.put("/api/budget-plan", json={
+        "month": "2026-11", "monthly_total": 60000,
+        "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
+    })
+    plan = client.get("/api/budget-plan", params={"month": "2026-11"}).json()
+    assert plan["total"] == 60000
+    assert plan["total_source"] == "manual"
+
+
 def test_micro_budgets_are_checked_against_their_main_category(client):
     client.put("/api/budget-plan", json={
         "month": "2026-11", "monthly_total": 100000,
