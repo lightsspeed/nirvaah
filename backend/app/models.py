@@ -47,6 +47,23 @@ class Budget(Base):
     monthly_limit: Mapped[Decimal] = mapped_column(Numeric(14, 2))
     month: Mapped[str] = mapped_column(String(7))  # YYYY-MM
 
+
+class BudgetPlan(Base):
+    """The main-category split for one month.
+
+    ``monthly_total`` is the envelope the percentages apply to. Zero means the
+    plan falls back to the sum of that month's micro budgets, then to income, so
+    a user who only sets 50/30/20 still gets useful amounts.
+    """
+    __tablename__ = "budget_plans"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    month: Mapped[str] = mapped_column(String(7), index=True)  # YYYY-MM
+    monthly_total: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
+    needs_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=50)
+    wants_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=30)
+    savings_pct: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=20)
+
 class Goal(Base):
     __tablename__ = "goals"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

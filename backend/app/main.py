@@ -18,6 +18,7 @@ from sqlalchemy import func
 from .database import Base, engine, get_db
 from . import models, schemas
 from . import money
+from . import budget_groups
 from .timeutil import iso_utc, utcnow
 from .tz import user_today
 from .security import hash_password, verify_password, create_access_token, get_current_user
@@ -166,6 +167,130 @@ def parse_date_param(d_str: str | None) -> date | None:
     except Exception:
         return None
 
+
+def _plan_row(db, user, month: str):
+    """The plan for this month, or the newest one for its percentages.
+
+    Only the percentages carry forward. A monthly total is a fact about one
+    month, so it is never borrowed from another month's row.
+    """
+    row = db.query(models.BudgetPlan).filter_by(user_id=user.id, month=month).first()
+    if row is not None:
+        return row, row
+    latest = (db.query(models.BudgetPlan).filter_by(user_id=user.id)
+              .order_by(models.BudgetPlan.month.desc()).first())
+    return None, latest
+
+
+def _income_for_month(db, user, month: str):
+    value = db.query(func.coalesce(func.sum(models.Transaction.amount), 0)).filter(
+        models.Transaction.user_id == user.id,
+        models.Transaction.kind == "income",
+        *month_conditions(month),
+    ).scalar()
+    return money.to_money(value, default=money.ZERO)
+
+
+def budget_overview(db, user, month: str | None, today: date) -> dict:
+    """Everything the Budgets page and the reports need for one month."""
+    if not month or month.lower() == "all":
+        month = today.strftime("%Y-%m")
+    exact_plan, pct_source = _plan_row(db, user, month)
+    raw_pcts = None
+    if pct_source is not None:
+        raw_pcts = {
+            "needs": pct_source.needs_pct,
+            "wants": pct_source.wants_pct,
+            "savings": pct_source.savings_pct,
+        }
+    pcts = budget_groups.percentages(raw_pcts)
+
+    micro_rows = (db.query(models.Budget)
+                  .filter_by(user_id=user.id, month=month)
+                  .order_by(models.Budget.id.asc()).all())
+    if not micro_rows:
+        # Same fallback the /budgets list uses, so the totals below always
+        # describe the rows the page is showing.
+        micro_rows = (db.query(models.Budget).filter_by(user_id=user.id)
+                      .order_by(models.Budget.month.desc()).all())
+    micro_total = money.total(row.monthly_limit for row in micro_rows)
+
+    monthly_total = money.ZERO
+    if exact_plan is not None:
+        monthly_total = money.to_money(exact_plan.monthly_total, default=money.ZERO)
+    income = _income_for_month(db, user, month)
+
+    if monthly_total > money.ZERO:
+        total, source = monthly_total, "manual"
+    elif micro_total > money.ZERO:
+        total, source = micro_total, "micro"
+    else:
+        total, source = income, "income"
+
+    txns = (db.query(models.Transaction)
+            .filter_by(user_id=user.id)
+            .filter(*month_conditions(month)).all())
+    spent, allocated, counts = budget_groups.totals(txns, micro_rows)
+    allocations = budget_groups.allocate(total, pcts)
+    spent_total = money.total(spent.values())
+
+    groups = []
+    for group in budget_groups.GROUPS:
+        budget = allocations[group]
+        group_spent = spent[group]
+        group_allocated = allocated[group]
+        groups.append({
+            "key": group,
+            "label": budget_groups.label_for(group),
+            "pct": float(pcts[group]),
+            "budget": money.number(budget),
+            "spent": money.number(group_spent),
+            "remaining": money.number(budget - group_spent),
+            "spent_pct": round(float(group_spent / budget * 100), 1) if budget else 0,
+            "spent_share_pct": round(float(group_spent / spent_total * 100), 1) if spent_total else 0,
+            "allocated": money.number(group_allocated),
+            "allocated_pct": round(float(group_allocated / total * 100), 1) if total else 0,
+            "micro_pct": round(float(group_allocated / micro_total * 100), 1) if micro_total else 0,
+            "over_budget": bool(budget and group_spent > budget),
+            "over_allocated": bool(budget and group_allocated > budget),
+            "txns": counts[group],
+        })
+
+    return {
+        "month": month,
+        "monthly_total": money.number(monthly_total),
+        "total": money.number(total),
+        "total_source": source,
+        "micro_total": money.number(micro_total),
+        "spent_total": money.number(spent_total),
+        "needs_pct": float(pcts["needs"]),
+        "wants_pct": float(pcts["wants"]),
+        "savings_pct": float(pcts["savings"]),
+        "groups": groups,
+    }
+
+
+@app.get("/api/budget-plan")
+def get_budget_plan(month: str | None = None, db: Session = Depends(get_db),
+                    user=Depends(get_current_user), today: date = Depends(user_today)):
+    return budget_overview(db, user, month, today)
+
+
+@app.put("/api/budget-plan")
+def save_budget_plan(data: schemas.BudgetPlanIn, db: Session = Depends(get_db),
+                     user=Depends(get_current_user), today: date = Depends(user_today)):
+    row = db.query(models.BudgetPlan).filter_by(user_id=user.id, month=data.month).first()
+    if row is None:
+        row = models.BudgetPlan(user_id=user.id, month=data.month)
+        db.add(row)
+    row.monthly_total = data.monthly_total
+    row.needs_pct = data.needs_pct
+    row.wants_pct = data.wants_pct
+    row.savings_pct = data.savings_pct
+    db.commit()
+    return budget_overview(db, user, data.month, today)
+
+
 @app.get("/api/dashboard")
 def dashboard(
     month: str | None = None,
@@ -203,9 +328,14 @@ def dashboard(
     invested = money.total(t.amount for t in txns if t.kind == "investment")
     saved = money.total(t.amount for t in txns if t.kind == "savings")
     by_category = {}
+    outflow_by_category = {}
     for t in txns:
         if t.kind == "expense":
             by_category[t.category] = by_category.get(t.category, money.ZERO) + t.amount
+        if t.kind in ("expense", "investment", "savings"):
+            # Budgets track all outflow. For an everyday category this is the
+            # same as spending; for a savings category it includes contributions.
+            outflow_by_category[t.category] = outflow_by_category.get(t.category, money.ZERO) + t.amount
     investments = db.query(models.Investment).filter_by(user_id=user.id).all()
     liabilities = db.query(models.Liability).filter_by(user_id=user.id).all()
     budget_rows = db.query(models.Budget).filter_by(user_id=user.id, month=budget_month).all()
@@ -214,7 +344,7 @@ def dashboard(
         budget_rows = db.query(models.Budget).filter_by(user_id=user.id).all()
     budgets = []
     for b in budget_rows:
-        spent = by_category.get(b.category, 0)
+        spent = outflow_by_category.get(b.category, 0)
         budgets.append({"id": b.id, "category": b.category, "monthly_limit": money.number(b.monthly_limit),
                         "spent": money.number(spent), "remaining": money.number(b.monthly_limit - spent)})
     return {
@@ -311,14 +441,14 @@ def budgets(month: str | None = None, db: Session=Depends(get_db), user=Depends(
         if engine.dialect.name == "sqlite":
             spent = db.query(func.coalesce(func.sum(models.Transaction.amount), 0)).filter(
                 models.Transaction.user_id == user.id,
-                models.Transaction.kind == "expense",
+                models.Transaction.kind.in_(("expense", "investment", "savings")),
                 models.Transaction.category == x.category,
                 func.strftime("%Y-%m", models.Transaction.txn_date) == m
             ).scalar()
         else:
             spent = db.query(func.coalesce(func.sum(models.Transaction.amount), 0)).filter(
                 models.Transaction.user_id == user.id,
-                models.Transaction.kind == "expense",
+                models.Transaction.kind.in_(("expense", "investment", "savings")),
                 models.Transaction.category == x.category,
                 func.to_char(models.Transaction.txn_date, "YYYY-MM") == m
             ).scalar()
@@ -326,6 +456,7 @@ def budgets(month: str | None = None, db: Session=Depends(get_db), user=Depends(
         res.append({
             "id": x.id,
             "category": x.category,
+            "group": budget_groups.group_for(x.category, "expense"),
             "monthly_limit": money.number(x.monthly_limit),
             "month": x.month or m,
             "spent": money.number(spent),
@@ -511,11 +642,37 @@ def analytics(
         for k in sorted(all_methods, key=lambda x: (by_payment_exp.get(x, 0), by_payment_cnt.get(x, 0)), reverse=True)
     ]
 
+    # Main-category view: Needs / Wants / Savings & Investments. Outflow includes
+    # expenses plus contributions, so it answers "where did the money go" rather
+    # than only "what did I spend".
+    single_month = None
+    if len(from_label) == 7 and from_label == to_label:
+        single_month = from_label
+    elif len(from_label) == 10 and from_label[:7] == to_label[:7]:
+        single_month = from_label[:7]
+    plan = budget_overview(db, user, single_month or today.strftime("%Y-%m"), today)
+    targets = {group["key"]: group for group in plan["groups"]}
+    group_spent, _group_allocated, group_counts = budget_groups.totals(txns, [])
+    group_total = money.total(group_spent.values())
+    group_breakdown = [
+        {
+            "key": group,
+            "label": budget_groups.label_for(group),
+            "amount": money.number(group_spent[group]),
+            "pct": round(float(group_spent[group] / group_total * 100), 1) if group_total else 0,
+            "target_pct": targets[group]["pct"],
+            "budget": targets[group]["budget"] if single_month else None,
+            "txns": group_counts[group],
+        }
+        for group in budget_groups.GROUPS
+    ]
+
     return {
         "from": from_label,
         "to": to_label,
         "total_income": money.number(total_inc),
         "total_expense": money.number(total_exp),
+        "total_outflow": money.number(group_total),
         "total_txns": len(txns),
         "exp_txns": exp_txns_count,
         "inc_txns": inc_txns_count,
@@ -523,6 +680,7 @@ def analytics(
         "avg_income_per_txn": avg_income_per_txn,
         "category_breakdown": categories,
         "payment_breakdown": payment_breakdown,
+        "group_breakdown": group_breakdown,
     }
 
 # ── All-time transaction date range (for pickers) ────────────────────────────

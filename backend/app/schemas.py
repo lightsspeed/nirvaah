@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
 from . import money
 
@@ -39,6 +39,34 @@ class BudgetIn(BaseModel):
     @classmethod
     def _limit(cls, value):
         return money.require_money(value, field="monthly_limit", positive=True)
+
+
+class BudgetPlanIn(BaseModel):
+    month: str = Field(pattern=r"^\d{4}-\d{2}$")
+    monthly_total: Decimal = Decimal("0")
+    needs_pct: Decimal = Decimal("50")
+    wants_pct: Decimal = Decimal("30")
+    savings_pct: Decimal = Decimal("20")
+
+    @field_validator("monthly_total", mode="before")
+    @classmethod
+    def _total(cls, value):
+        return money.require_money(value, field="monthly_total")
+
+    @field_validator("needs_pct", "wants_pct", "savings_pct", mode="before")
+    @classmethod
+    def _pct(cls, value):
+        pct = money.require_money(value, field="percentage")
+        if pct > 100:
+            raise ValueError("percentage must be between 0 and 100")
+        return pct
+
+    @model_validator(mode="after")
+    def _sums_to_100(self):
+        total = self.needs_pct + self.wants_pct + self.savings_pct
+        if abs(total - Decimal("100")) > Decimal("0.01"):
+            raise ValueError("needs, wants and savings percentages must add up to 100")
+        return self
 
 class GoalIn(BaseModel):
     name: str

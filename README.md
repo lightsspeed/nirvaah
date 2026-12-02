@@ -20,7 +20,8 @@ expectations, the assistant's engineering contract, and a Definition of Done
 - User registration and login
 - Monthly income and expense tracking
 - Transaction listing, filtering and deletion
-- Monthly category budgets
+- Monthly category budgets rolled up into Needs / Wants / Savings & Investments, with a custom percentage split and over-budget checks
+- Reports that break outflow down by those main categories, in money and percentage, with a donut chart
 - Notes, tasks and a journal that persist server-side (per user, across devices)
 - Savings goals
 - Manually tracked investments
