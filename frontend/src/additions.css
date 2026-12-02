@@ -1,4 +1,4 @@
-/* =========================================
+﻿/* =========================================
    CUSTOM DROPDOWN (BEST-IN-CLASS FINTECH UI)
    ========================================= */
 .custom-select {
@@ -520,7 +520,7 @@
   grid-column: span 2;
 }
 
-/* ── Trend Line Chart: full-width panel ── */
+/* â”€â”€ Trend Line Chart: full-width panel â”€â”€ */
 .report-trend-full {
   grid-column: span 2;
 }
@@ -2524,7 +2524,7 @@ table tbody tr:hover {
   border-color: #334155;
 }
 
-/* ── Transaction Row Actions (Edit & Delete) ───────────────────────── */
+/* â”€â”€ Transaction Row Actions (Edit & Delete) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .row-actions {
   display: inline-flex;
   align-items: center;
@@ -2839,7 +2839,7 @@ table tbody tr:hover {
   border-radius: 6px;
 }
 
-/* ── Dedicated Scroll Container (Only this scrolls!) ── */
+/* â”€â”€ Dedicated Scroll Container (Only this scrolls!) â”€â”€ */
 .transactions-scroll-container {
   flex: 1;
   min-height: 0;
@@ -2875,7 +2875,7 @@ table tbody tr:hover {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
-/* ── Dark Mode Adjustments for Frozen Header & Container ── */
+/* â”€â”€ Dark Mode Adjustments for Frozen Header & Container â”€â”€ */
 [data-theme="dark"] .panel.transactions-panel {
   background: #101726 !important;
   border-color: #1e293b !important;
@@ -3108,7 +3108,8 @@ table tbody tr:hover {
 
 
 /* ---------------------------------------------------------------------------
-   Needs / Wants / Savings & Investments � budget plan and report
+   Needs / Wants / Savings — budget plan and report
+   Kept in the same compact table / chart language as the rest of the app.
    --------------------------------------------------------------------------- */
 
 .budgets-page {
@@ -3117,211 +3118,116 @@ table tbody tr:hover {
   gap: 18px;
 }
 
-.budgets-help {
-  margin: 2px 0 16px;
-  max-width: 78ch;
-  line-height: 1.55;
-}
-
 .budget-plan-panel {
   display: block;
 }
 
-.nws-cards {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.nws-card {
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--nws-color);
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--nws-color) 6%, var(--card));
-  padding: 14px 15px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-}
-
-.nws-card header {
+.nws-head-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
+}
+
+.nws-head-actions .link {
   font-size: var(--text-xs);
+}
+
+.nws-plan-table {
+  margin-top: 2px;
+}
+
+.nws-plan-table td {
+  white-space: nowrap;
+}
+
+.nws-plan-table td.num small {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--muted-foreground);
 }
 
-.nws-card header b {
-  color: var(--foreground);
-  font-size: var(--text-sm);
-}
-
-.nws-card-title {
+.nws-plan-group {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--foreground);
-  min-width: 0;
+  gap: 8px;
+  font-weight: 600;
 }
 
 .nws-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--nws-color);
   flex: 0 0 auto;
-}
-
-.nws-card-amount {
-  font-size: clamp(20px, 2.4vw, 28px);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--foreground);
-  line-height: 1.05;
-}
-
-.nws-card-sub {
-  font-size: var(--text-2xs);
-  color: var(--muted-foreground);
-  margin-top: -4px;
-}
-
-.nws-progress .table-progress-track {
-  background: color-mix(in srgb, var(--nws-color) 18%, var(--muted));
-}
-
-.nws-progress .table-progress-track > i {
-  background: var(--nws-color);
-}
-
-.nws-card-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: var(--text-2xs);
-  color: var(--muted-foreground);
-}
-
-.nws-card-meta b {
-  color: var(--foreground);
-  font-weight: 650;
-}
-
-.nws-warning,
-.nws-ok {
-  display: block;
-  font-size: var(--text-2xs);
-  border-radius: var(--radius-sm);
-  padding: 5px 8px;
-  line-height: 1.35;
-}
-
-.nws-warning {
-  background: var(--warning-soft);
-  color: var(--warning-soft-foreground);
-}
-
-.nws-ok {
-  background: var(--success-soft);
-  color: var(--success-soft-foreground);
 }
 
 .nws-plan-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: 10px 14px;
+  margin-top: 4px;
+  padding-top: 14px;
   border-top: 1px solid var(--border-subtle);
-  padding-top: 16px;
 }
 
-.nws-plan-total {
+.nws-plan-form label {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 190px;
-  flex: 1 1 220px;
+  gap: 4px;
 }
 
-.nws-plan-total > span,
-.nws-plan-pcts label > span {
-  font-size: var(--text-2xs);
+.nws-plan-form label > span {
+  font-size: 10px;
   font-weight: 650;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
 
-.nws-plan-total input,
-.nws-plan-pcts input {
-  height: var(--control-h-sm);
+.nws-plan-form input {
+  height: 32px;
+  width: 94px;
   border: 1px solid var(--input);
   border-radius: var(--radius-md);
   background: var(--card);
   color: var(--foreground);
-  padding: 0 10px;
+  padding: 0 9px;
   font: inherit;
   font-size: var(--text-sm);
-  width: 100%;
-}
-
-.nws-plan-total small {
-  font-size: var(--text-2xs);
-  color: var(--muted-foreground);
-}
-
-.nws-plan-pcts {
-  display: flex;
-  gap: 10px;
-  flex: 0 1 auto;
-}
-
-.nws-plan-pcts label {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  width: 92px;
-}
-
-.nws-plan-pcts input {
   text-align: right;
 }
 
+.nws-plan-total input {
+  width: 148px;
+}
+
 .nws-plan-sum {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding-bottom: 8px;
   font-size: var(--text-2xs);
   color: var(--muted-foreground);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 96px;
-  padding-bottom: 8px;
 }
 
 .nws-plan-sum b {
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   color: var(--foreground);
-}
-
-.nws-plan-sum.bad b,
-.nws-plan-sum.bad span {
-  color: var(--destructive);
 }
 
 .nws-plan-sum.ok b {
   color: var(--success);
 }
 
-.nws-plan-form > button.blue {
-  height: var(--control-h-sm);
-  padding: 0 18px;
+.nws-plan-sum.bad b {
+  color: var(--destructive);
+}
+
+.nws-plan-form button {
+  height: 32px;
+  padding: 0 14px;
 }
 
 .nws-chip {
@@ -3349,12 +3255,11 @@ table tbody tr:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  border: 1px solid color-mix(in srgb, var(--nws-color) 25%, var(--border));
-  background: color-mix(in srgb, var(--nws-color) 6%, var(--card));
+  gap: 6px 10px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 9px 11px;
-  margin-bottom: 18px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
   font-size: var(--text-2xs);
   color: var(--muted-foreground);
   line-height: 1.4;
@@ -3373,7 +3278,7 @@ table tbody tr:hover {
   font-weight: 650;
 }
 
-/* -- Reports: main-category donut + list ----------------------------------- */
+/* Reports: the same donut + legend used by the other breakdown panels. */
 
 .nws-report-panel {
   display: block;
@@ -3381,133 +3286,56 @@ table tbody tr:hover {
 
 .nws-report-body {
   display: grid;
-  grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.1fr);
-  gap: 18px;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  gap: 12px 24px;
   align-items: center;
+  margin-top: 8px;
 }
 
 .nws-report-chart {
-  position: relative;
-  height: 270px;
+  height: 210px;
   min-width: 0;
 }
 
-.nws-donut-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  text-align: center;
-  padding: 0 60px;
+.nws-report-legend {
+  margin-top: 0;
+  max-height: none;
 }
 
-.nws-donut-center small {
-  font-size: var(--text-2xs);
-  letter-spacing: 0.08em;
+.nws-report-legend .pie-cat small {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--muted-foreground);
 }
 
-.nws-donut-center b {
-  font-size: clamp(18px, 2.2vw, 25px);
-  letter-spacing: -0.02em;
-  color: var(--foreground);
-  line-height: 1.15;
-}
-
-.nws-donut-center span {
-  font-size: 10.5px;
-  color: var(--muted-foreground);
-}
-
-.nws-report-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-
-.nws-report-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.nws-report-row > .pie-dot {
-  margin-top: 5px;
-}
-
-.nws-report-row-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.nws-report-row-top {
+.nws-report-total {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: var(--text-sm);
-}
-
-.nws-report-row-top b {
-  color: var(--foreground);
-  font-weight: 650;
-}
-
-.nws-report-row-top span {
-  font-weight: 700;
-  color: var(--foreground);
-  white-space: nowrap;
-}
-
-.nws-report-row-sub {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  margin-bottom: 2px;
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--border-subtle);
   font-size: var(--text-2xs);
   color: var(--muted-foreground);
 }
 
-@media (max-width: 900px) {
-  .nws-cards {
-    grid-template-columns: 1fr;
-  }
+.nws-report-total b {
+  font-size: var(--text-sm);
+  color: var(--foreground);
+}
 
+@media (max-width: 640px) {
   .nws-report-body {
     grid-template-columns: 1fr;
   }
 
   .nws-report-chart {
-    height: 240px;
-  }
-}
-
-@media (max-width: 640px) {
-  .nws-plan-form {
-    align-items: stretch;
+    height: 200px;
   }
 
-  .nws-plan-pcts {
-    width: 100%;
-  }
-
-  .nws-plan-pcts label {
-    flex: 1;
-    width: auto;
-  }
-
-  .nws-plan-form > button.blue {
-    width: 100%;
-  }
-
-  .nws-donut-center {
-    padding: 0 46px;
+  .nws-plan-table table {
+    min-width: 560px;
   }
 }

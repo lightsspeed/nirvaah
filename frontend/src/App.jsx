@@ -2223,10 +2223,6 @@ export default function App() {
                                     <div className="label"><i className="ico"><Wallet size={16} /></i>Category budgets</div>
                                     <span className="pill">{range.month ? monthLabel(range.month) : 'Latest month'}</span>
                                 </div>
-                                <p className="muted budgets-help">
-                                    Every limit below is rolled into its main category. The plan above compares what you
-                                    have budgeted and spent against the Needs / Wants / Savings split.
-                                </p>
                                 <div className="table-wrap">
                                     <table>
                                         <thead>
@@ -2487,7 +2483,7 @@ export default function App() {
                                 const outflow = analytics.total_outflow
                                     ?? analytics.group_breakdown.reduce((sum, g) => sum + Number(g.amount || 0), 0);
                                 return (
-                                    <section className="panel nws-report-panel">
+                                    <section className="panel report-chart-panel report-trend-full nws-report-panel">
                                         <div className="card-head">
                                             <div className="label">
                                                 <i className="ico"><Target size={16} /></i>
@@ -2495,68 +2491,59 @@ export default function App() {
                                             </div>
                                             <span className="pill">{range.label}</span>
                                         </div>
-                                        <p className="muted budgets-help">
-                                            Where your money went across the three main categories. Percentages are a
-                                            share of total outflow — everyday expenses plus savings and investments.
-                                        </p>
-                                        <div className="nws-report-body">
-                                            <div className="nws-report-chart">
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <PieChart>
-                                                        <Pie
-                                                            data={analytics.group_breakdown}
-                                                            dataKey="amount"
-                                                            nameKey="label"
-                                                            innerRadius={68}
-                                                            outerRadius={108}
-                                                            paddingAngle={2}
-                                                            stroke="var(--card)"
-                                                            strokeWidth={2}
-                                                        >
-                                                            {analytics.group_breakdown.map(g => (
-                                                                <Cell key={g.key} fill={budgetGroupMeta(g.key).color} />
-                                                            ))}
-                                                        </Pie>
-                                                        <Tooltip formatter={(val, name, item) => [
-                                                            `${money(val)} (${item?.payload?.pct || 0}%)`,
-                                                            name,
-                                                        ]} />
-                                                    </PieChart>
-                                                </ResponsiveContainer>
-                                                <div className="nws-donut-center">
-                                                    <small>TOTAL OUTFLOW</small>
-                                                    <b>{money(outflow)}</b>
-                                                    <span>expenses + contributions</span>
+                                        {outflow > 0 ? (
+                                            <div className="nws-report-body">
+                                                <div className="nws-report-chart">
+                                                    <ResponsiveContainer width="100%" height="100%">
+                                                        <PieChart>
+                                                            <Pie
+                                                                data={analytics.group_breakdown}
+                                                                dataKey="amount"
+                                                                nameKey="label"
+                                                                innerRadius={55}
+                                                                outerRadius={90}
+                                                                paddingAngle={2}
+                                                                stroke="var(--card)"
+                                                                strokeWidth={2}
+                                                            >
+                                                                {analytics.group_breakdown.map(g => (
+                                                                    <Cell key={g.key} fill={budgetGroupMeta(g.key).color} />
+                                                                ))}
+                                                            </Pie>
+                                                            <Tooltip formatter={(val, name, item) => [
+                                                                `${money(val)} (${item?.payload?.pct || 0}%)`,
+                                                                name,
+                                                            ]} />
+                                                        </PieChart>
+                                                    </ResponsiveContainer>
+                                                </div>
+                                                <div className="pie-legend nws-report-legend">
+                                                    <div className="nws-report-total">
+                                                        <span>Total outflow</span>
+                                                        <b>{money(outflow)}</b>
+                                                    </div>
+                                                    {analytics.group_breakdown.map(g => {
+                                                        const meta = budgetGroupMeta(g.key);
+                                                        return (
+                                                            <div className="pie-legend-row" key={g.key}>
+                                                                <span className="pie-dot" style={{ background: meta.color }} />
+                                                                <span className="pie-cat">
+                                                                    {meta.label}
+                                                                    <small>
+                                                                        target {g.target_pct}%
+                                                                        {g.budget != null ? ` · budget ${money(g.budget)}` : ''}
+                                                                    </small>
+                                                                </span>
+                                                                <span className="pie-pct">{g.pct}%</span>
+                                                                <b className="pie-amt">{money(g.amount)}</b>
+                                                            </div>
+                                                        );
+                                                    })}
                                                 </div>
                                             </div>
-                                            <div className="nws-report-list">
-                                                {analytics.group_breakdown.map(g => {
-                                                    const meta = budgetGroupMeta(g.key);
-                                                    return (
-                                                        <div className="nws-report-row" key={g.key}>
-                                                            <span className="pie-dot" style={{ background: meta.color }} />
-                                                            <div className="nws-report-row-main">
-                                                                <div className="nws-report-row-top">
-                                                                    <b>{meta.label}</b>
-                                                                    <span>{money(g.amount)}</span>
-                                                                </div>
-                                                                <div className="table-progress">
-                                                                    <div className="table-progress-track">
-                                                                        <i style={{ width: `${Math.min(100, g.pct)}%`, background: meta.color }} />
-                                                                    </div>
-                                                                    <span>{g.pct}%</span>
-                                                                </div>
-                                                                <div className="nws-report-row-sub">
-                                                                    <span>{g.txns} {g.txns === 1 ? 'txn' : 'txns'}</span>
-                                                                    <span>target {g.target_pct}%</span>
-                                                                    {g.budget != null && <span>budget {money(g.budget)}</span>}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
+                                        ) : (
+                                            <div className="empty">No outflow recorded in this period.</div>
+                                        )}
                                     </section>
                                 );
                             })() : null}
@@ -3287,6 +3274,7 @@ export default function App() {
 // The main-category plan. Kept as its own component so the inputs can be edited
 // freely without a keystroke re-rendering the whole budget page.
 function BudgetPlanPanel({ plan, busy, onSave }) {
+    const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState({
         monthly_total: plan?.monthly_total || '',
         needs_pct: plan?.needs_pct ?? 50,
@@ -3301,20 +3289,17 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
             wants_pct: plan?.wants_pct ?? 30,
             savings_pct: plan?.savings_pct ?? 20,
         });
+        setEditing(false);
     }, [plan?.month, plan?.monthly_total, plan?.needs_pct, plan?.wants_pct, plan?.savings_pct]);
 
     const pctTotal = Number(draft.needs_pct || 0) + Number(draft.wants_pct || 0) + Number(draft.savings_pct || 0);
     const valid = Math.abs(pctTotal - 100) <= 0.01;
-    const source = {
-        manual: 'of the envelope you set',
-        micro: 'of your category limits',
-        income: 'of this month’s income',
-    }[plan?.total_source] || 'of the plan';
 
     const submit = e => {
         e.preventDefault();
         if (!valid) return;
         onSave({ ...draft, month: plan.month });
+        setEditing(false);
     };
 
     return (
@@ -3322,71 +3307,72 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
             <div className="card-head">
                 <div className="label">
                     <i className="ico"><Target size={16} /></i>
-                    Needs · Wants · Savings plan
+                    Needs · Wants · Savings
                 </div>
-                <span className="pill">{monthLabel(plan?.month)}</span>
-            </div>
-            <p className="muted budgets-help">
-                Set the split you want — 50 / 30 / 20 or anything that adds up to 100%.
-                Every category budget below is checked against the group it belongs to.
-            </p>
-
-            <div className="nws-cards">
-                {(plan?.groups || []).map(group => {
-                    const meta = budgetGroupMeta(group.key);
-                    const spentPct = Math.max(0, Math.min(100, Number(group.spent_pct) || 0));
-                    return (
-                        <article key={group.key} className={`nws-card nws-card-${group.key}`} style={budgetGroupStyle(group.key)}>
-                            <header>
-                                <span className="nws-card-title"><i className="nws-dot" />{meta.label}</span>
-                                <b>{group.pct}%</b>
-                            </header>
-                            <div className="nws-card-amount">{money(group.budget)}</div>
-                            <div className="nws-card-sub">target {source}</div>
-                            <div className="table-progress nws-progress">
-                                <div className="table-progress-track"><i style={{ width: `${spentPct}%` }} /></div>
-                                <span>{group.spent_pct}% spent</span>
-                            </div>
-                            <div className="nws-card-meta">
-                                <span>Spent <b>{money(group.spent)}</b></span>
-                                <span>{group.spent_share_pct}% of outflow</span>
-                            </div>
-                            <div className="nws-card-meta">
-                                <span>Micro limits <b>{money(group.allocated)}</b></span>
-                                <span>{group.allocated_pct}% of budget</span>
-                            </div>
-                            {group.over_budget ? (
-                                <span className="nws-warning">
-                                    Over budget by {money(Math.abs(group.remaining))}
-                                </span>
-                            ) : group.over_allocated ? (
-                                <span className="nws-warning">
-                                    Category limits exceed this group by {money(group.allocated - group.budget)}
-                                </span>
-                            ) : (
-                                <span className="nws-ok">
-                                    {group.budget ? `${money(group.remaining)} left` : 'No envelope set yet'}
-                                </span>
-                            )}
-                        </article>
-                    );
-                })}
+                <div className="nws-head-actions">
+                    <span className="pill">{monthLabel(plan?.month)}</span>
+                    <button type="button" className="link" onClick={() => setEditing(v => !v)}>
+                        {editing ? 'Cancel' : 'Edit split'}
+                    </button>
+                </div>
             </div>
 
-            <form className="nws-plan-form" onSubmit={submit}>
-                <label className="nws-plan-total">
-                    <span>Monthly envelope (₹)</span>
-                    <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        placeholder="0 = use limits / income"
-                        value={draft.monthly_total}
-                        onChange={e => setDraft(prev => ({ ...prev, monthly_total: e.target.value }))}
-                    />
-                    <small>Leave at 0 to use the sum of your category limits, then income.</small>
-                </label>
-                <div className="nws-plan-pcts">
+            <div className="table-wrap nws-plan-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Main category</th>
+                            <th style={{ width: '9%' }}>Split</th>
+                            <th style={{ width: '16%', textAlign: 'right' }}>Budget</th>
+                            <th style={{ width: '18%', textAlign: 'right' }}>Spent</th>
+                            <th style={{ width: '18%', textAlign: 'right' }}>Category limits</th>
+                            <th style={{ width: '15%', textAlign: 'right' }}>Left</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {(plan?.groups || []).map(group => {
+                            const meta = budgetGroupMeta(group.key);
+                            return (
+                                <tr key={group.key}>
+                                    <td>
+                                        <span className="nws-plan-group">
+                                            <i className="nws-dot" style={{ background: meta.color }} />
+                                            {meta.label}
+                                        </span>
+                                    </td>
+                                    <td className="num">{group.pct}%</td>
+                                    <td className="num">{money(group.budget)}</td>
+                                    <td className="num">
+                                        {money(group.spent)}
+                                        <small>{group.spent_pct}%</small>
+                                    </td>
+                                    <td className="num">
+                                        <span className={group.over_allocated ? 'red-text' : ''}>{money(group.allocated)}</span>
+                                        <small>{group.allocated_pct}%</small>
+                                    </td>
+                                    <td className={`num${group.remaining < 0 ? ' red-text' : ''}`}>
+                                        {group.budget ? money(group.remaining) : '—'}
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            </div>
+
+            {editing && (
+                <form className="nws-plan-form" onSubmit={submit}>
+                    <label className="nws-plan-total">
+                        <span>Monthly envelope (₹)</span>
+                        <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder="0 = use limits / income"
+                            value={draft.monthly_total}
+                            onChange={e => setDraft(prev => ({ ...prev, monthly_total: e.target.value }))}
+                        />
+                    </label>
                     {[
                         ['needs_pct', 'Needs'],
                         ['wants_pct', 'Wants'],
@@ -3404,15 +3390,14 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
                             />
                         </label>
                     ))}
-                </div>
-                <div className={`nws-plan-sum ${valid ? 'ok' : 'bad'}`}>
-                    Total <b>{pctTotal.toFixed(1)}%</b>
-                    {!valid && <span>must add up to 100%</span>}
-                </div>
-                <button className="blue" disabled={busy || !valid}>
-                    {busy ? 'Saving…' : 'Save plan'}
-                </button>
-            </form>
+                    <div className={`nws-plan-sum ${valid ? 'ok' : 'bad'}`}>
+                        Total <b>{pctTotal.toFixed(1)}%</b>
+                    </div>
+                    <button className="soft" disabled={busy || !valid}>
+                        {busy ? 'Saving…' : 'Save'}
+                    </button>
+                </form>
+            )}
         </section>
     );
 }
