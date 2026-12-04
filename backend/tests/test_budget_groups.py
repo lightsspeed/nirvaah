@@ -79,15 +79,17 @@ def test_plan_defaults_to_50_30_20(client):
     assert [g["key"] for g in plan["groups"]] == ["needs", "wants", "savings"]
 
 
-def test_plan_splits_the_envelope_by_percentage(client):
+def test_plan_splits_the_months_income_by_percentage(client):
+    _tx(client, "income", 100000, "Salary", 1)
     response = client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 100000,
+        "month": "2026-11",
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
     })
     assert response.status_code == 200, response.text
     plan = response.json()
     assert plan["total"] == 100000
-    assert plan["total_source"] == "manual"
+    assert plan["total_source"] == "income"
+    assert plan["income_txns"] == 1
     assert {g["key"]: g["budget"] for g in plan["groups"]} == {
         "needs": 50000.0, "wants": 30000.0, "savings": 20000.0,
     }
@@ -97,9 +99,23 @@ def test_plan_splits_the_envelope_by_percentage(client):
     assert fetched["needs_pct"] == 50
 
 
+def test_income_from_several_categories_is_added_together(client):
+    _tx(client, "income", 50000, "Salary", 1)
+    _tx(client, "income", 12000, "Freelance", 2)
+    _tx(client, "income", 3000, "Interest", 3)
+    _tx(client, "income", 1500, "Stocks", 4)
+
+    plan = client.get("/api/budget-plan", params={"month": "2026-11"}).json()
+    assert plan["income"] == 66500
+    assert plan["income_txns"] == 4
+    assert plan["total"] == 66500
+    assert plan["total_source"] == "income"
+
+
 def test_custom_split_and_percentage_sum_are_validated(client):
+    _tx(client, "income", 90000, "Salary", 1)
     good = client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 90000,
+        "month": "2026-11",
         "needs_pct": 60, "wants_pct": 25, "savings_pct": 15,
     })
     assert good.status_code == 200, good.text
@@ -108,7 +124,7 @@ def test_custom_split_and_percentage_sum_are_validated(client):
     }
 
     bad = client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 90000,
+        "month": "2026-11",
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 30,
     })
     assert bad.status_code == 422
@@ -132,6 +148,7 @@ def test_income_prefills_the_envelope_and_beats_micro_limits(client):
 
     plan = client.get("/api/budget-plan", params={"month": "2026-11"}).json()
     assert plan["income"] == 80000
+    assert plan["income_txns"] == 1
     assert plan["total"] == 80000
     assert plan["total_source"] == "income"
     assert {g["key"]: g["budget"] for g in plan["groups"]} == {
@@ -139,20 +156,21 @@ def test_income_prefills_the_envelope_and_beats_micro_limits(client):
     }
 
 
-def test_a_saved_envelope_still_overrides_income(client):
+def test_a_stale_saved_envelope_does_not_override_income(client):
     _tx(client, "income", 80000, "Salary", 1)
     client.put("/api/budget-plan", json={
         "month": "2026-11", "monthly_total": 60000,
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
     })
     plan = client.get("/api/budget-plan", params={"month": "2026-11"}).json()
-    assert plan["total"] == 60000
-    assert plan["total_source"] == "manual"
+    assert plan["total"] == 80000
+    assert plan["total_source"] == "income"
 
 
 def test_micro_budgets_are_checked_against_their_main_category(client):
+    _tx(client, "income", 100000, "Salary", 1)
     client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 100000,
+        "month": "2026-11",
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
     })
     client.post("/api/budgets", json={"category": "Groceries", "monthly_limit": 40000, "month": "2026-11"})
@@ -175,7 +193,7 @@ def test_micro_budgets_are_checked_against_their_main_category(client):
 
 def test_spent_is_rolled_up_by_main_category(client):
     client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 100000,
+        "month": "2026-11",
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
     })
     _tx(client, "expense", 5000, "Groceries", 2)
@@ -207,7 +225,7 @@ def test_spent_is_rolled_up_by_main_category(client):
 
 def test_analytics_reports_money_and_percentage_per_main_category(client):
     client.put("/api/budget-plan", json={
-        "month": "2026-11", "monthly_total": 100000,
+        "month": "2026-11",
         "needs_pct": 50, "wants_pct": 30, "savings_pct": 20,
     })
     _tx(client, "expense", 4000, "Groceries", 2)
@@ -223,7 +241,7 @@ def test_analytics_reports_money_and_percentage_per_main_category(client):
     assert groups["needs"]["amount"] == 4000
     assert groups["needs"]["pct"] == 40.0
     assert groups["needs"]["target_pct"] == 50.0
-    assert groups["needs"]["budget"] == 50000
+    assert groups["needs"]["budget"] == 45000
     assert groups["wants"]["pct"] == 30.0
     assert groups["savings"]["amount"] == 3000
     assert groups["savings"]["pct"] == 30.0

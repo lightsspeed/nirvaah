@@ -3199,8 +3199,18 @@ table tbody tr:hover {
   text-align: right;
 }
 
-.nws-plan-total input {
-  width: 148px;
+.nws-plan-envelope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-top: 8px;
+  font-size: var(--text-2xs);
+  color: var(--foreground);
+}
+
+.nws-plan-envelope-src {
+  color: var(--muted-foreground);
 }
 
 .nws-plan-sum {

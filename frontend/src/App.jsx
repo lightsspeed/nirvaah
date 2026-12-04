@@ -1419,7 +1419,6 @@ export default function App() {
         try {
             const r = await api.put('/budget-plan', {
                 month: payload.month,
-                monthly_total: Number(payload.monthly_total || 0),
                 needs_pct: Number(payload.needs_pct),
                 wants_pct: Number(payload.wants_pct),
                 savings_pct: Number(payload.savings_pct),
@@ -3276,7 +3275,6 @@ export default function App() {
 function BudgetPlanPanel({ plan, busy, onSave }) {
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState({
-        monthly_total: plan?.monthly_total || plan?.total || '',
         needs_pct: plan?.needs_pct ?? 50,
         wants_pct: plan?.wants_pct ?? 30,
         savings_pct: plan?.savings_pct ?? 20,
@@ -3284,16 +3282,12 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
 
     useEffect(() => {
         setDraft({
-            // Show the envelope that is actually being used. With no manual
-            // envelope this is the recorded income, so an income transaction
-            // pre-fills the field without pinning it.
-            monthly_total: plan?.monthly_total || plan?.total || '',
             needs_pct: plan?.needs_pct ?? 50,
             wants_pct: plan?.wants_pct ?? 30,
             savings_pct: plan?.savings_pct ?? 20,
         });
         setEditing(false);
-    }, [plan?.month, plan?.monthly_total, plan?.total, plan?.needs_pct, plan?.wants_pct, plan?.savings_pct]);
+    }, [plan?.month, plan?.needs_pct, plan?.wants_pct, plan?.savings_pct]);
 
     const pctTotal = Number(draft.needs_pct || 0) + Number(draft.wants_pct || 0) + Number(draft.savings_pct || 0);
     const valid = Math.abs(pctTotal - 100) <= 0.01;
@@ -3301,16 +3295,7 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
     const submit = e => {
         e.preventDefault();
         if (!valid) return;
-        const entered = Number(draft.monthly_total || 0);
-        // Leaving the auto value untouched keeps the envelope dynamic, so a
-        // later income transaction still updates it.
-        const followsAutomaticTotal = plan?.total_source !== 'manual'
-            && entered === Number(plan?.total || 0);
-        onSave({
-            ...draft,
-            monthly_total: followsAutomaticTotal ? 0 : entered,
-            month: plan.month,
-        });
+        onSave({ ...draft, month: plan.month });
         setEditing(false);
     };
 
@@ -3372,19 +3357,19 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
                 </table>
             </div>
 
+            <div className="nws-plan-envelope">
+                <span>{plan.total > 0 ? `Envelope ${money(plan.total)}` : 'No envelope yet'}</span>
+                <span className="nws-plan-envelope-src">
+                    {plan.total_source === 'income'
+                        ? `from ${plan.income_txns || 0} income transaction${plan.income_txns === 1 ? '' : 's'} this month`
+                        : plan.total_source === 'micro'
+                            ? 'from category limits (no income this month)'
+                            : 'add an income transaction or a category limit'}
+                </span>
+            </div>
+
             {editing && (
                 <form className="nws-plan-form" onSubmit={submit}>
-                    <label className="nws-plan-total">
-                        <span>Monthly envelope (₹)</span>
-                        <input
-                            type="number"
-                            min="0"
-                            step="any"
-                            placeholder="0 = auto"
-                            value={draft.monthly_total}
-                            onChange={e => setDraft(prev => ({ ...prev, monthly_total: e.target.value }))}
-                        />
-                    </label>
                     {[
                         ['needs_pct', 'Needs'],
                         ['wants_pct', 'Wants'],

@@ -183,19 +183,22 @@ def _plan_row(db, user, month: str):
 
 
 def _income_for_month(db, user, month: str):
-    value = db.query(func.coalesce(func.sum(models.Transaction.amount), 0)).filter(
+    total, count = db.query(
+        func.coalesce(func.sum(models.Transaction.amount), 0),
+        func.count(models.Transaction.id),
+    ).filter(
         models.Transaction.user_id == user.id,
         models.Transaction.kind == "income",
         *month_conditions(month),
-    ).scalar()
-    return money.to_money(value, default=money.ZERO)
+    ).one()
+    return money.to_money(total, default=money.ZERO), int(count or 0)
 
 
 def budget_overview(db, user, month: str | None, today: date) -> dict:
     """Everything the Budgets page and the reports need for one month."""
     if not month or month.lower() == "all":
         month = today.strftime("%Y-%m")
-    exact_plan, pct_source = _plan_row(db, user, month)
+    _exact_plan, pct_source = _plan_row(db, user, month)
     raw_pcts = None
     if pct_source is not None:
         raw_pcts = {
@@ -215,16 +218,12 @@ def budget_overview(db, user, month: str | None, today: date) -> dict:
                       .order_by(models.Budget.month.desc()).all())
     micro_total = money.total(row.monthly_limit for row in micro_rows)
 
-    monthly_total = money.ZERO
-    if exact_plan is not None:
-        monthly_total = money.to_money(exact_plan.monthly_total, default=money.ZERO)
-    income = _income_for_month(db, user, month)
+    income, income_txns = _income_for_month(db, user, month)
 
-    if monthly_total > money.ZERO:
-        total, source = monthly_total, "manual"
-    elif income > money.ZERO:
-        # 50/30/20 is a plan for income, so a recorded income is the natural
-        # envelope. It is only a default: a saved envelope above still wins.
+    # The envelope is this month's income: every income transaction, whatever
+    # its category, is summed automatically. Only a month with no income falls
+    # back to the category limits, so the split still has a base to work from.
+    if income > money.ZERO:
         total, source = income, "income"
     elif micro_total > money.ZERO:
         total, source = micro_total, "micro"
@@ -262,10 +261,11 @@ def budget_overview(db, user, month: str | None, today: date) -> dict:
 
     return {
         "month": month,
-        "monthly_total": money.number(monthly_total),
+        "monthly_total": money.number(total),
         "total": money.number(total),
         "total_source": source,
         "income": money.number(income),
+        "income_txns": income_txns,
         "micro_total": money.number(micro_total),
         "spent_total": money.number(spent_total),
         "needs_pct": float(pcts["needs"]),
