@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-    Plus, Check, Flame, CalendarCheck, Trash2, Pencil, ListChecks,
+    Plus, Check, Flame, CalendarCheck, Trash2, Pencil, ListChecks, LayoutDashboard,
 } from 'lucide-react';
 import {
     useCollection, logActivity, uid, todayISO, shiftISO, HABITS_KEY,
@@ -60,6 +60,187 @@ function streakOf(checks) {
         cursor = shiftISO(cursor, -1);
     }
     return streak;
+}
+
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function yearInfo() {
+    const today = todayISO();
+    const day = parseDateOnly(today);
+    const year = day ? day.getFullYear() : new Date().getFullYear();
+    const start = `${year}-01-01`;
+    const end = `${year}-12-31`;
+    const days = [];
+    let cursor = start;
+    while (cursor <= end) {
+        days.push(cursor);
+        cursor = shiftISO(cursor, 1);
+    }
+    const first = parseDateOnly(start);
+    const gridStart = shiftISO(start, -((first.getDay() + 6) % 7));
+    const weeks = [];
+    let weekStart = gridStart;
+    while (weekStart <= end) {
+        weeks.push(Array.from({ length: 7 }, (_, index) => shiftISO(weekStart, index)));
+        weekStart = shiftISO(weekStart, 7);
+    }
+    return { year, days, elapsed: days.filter(value => value <= today), weeks, today };
+}
+
+function longestRun(checks, days) {
+    const set = new Set(checks || []);
+    let best = 0;
+    let run = 0;
+    days.forEach(day => {
+        if (set.has(day)) {
+            run += 1;
+            best = Math.max(best, run);
+        } else {
+            run = 0;
+        }
+    });
+    return best;
+}
+
+function yearStats(habits, info) {
+    const elapsed = new Set(info.elapsed);
+    const countFor = day => habits.filter(habit => habit.checks.includes(day)).length;
+    const checkIns = habits.reduce(
+        (sum, habit) => sum + habit.checks.filter(day => elapsed.has(day)).length,
+        0,
+    );
+    const possible = habits.length * info.elapsed.length;
+    const perfect = info.elapsed.filter(
+        day => habits.length > 0 && countFor(day) === habits.length,
+    ).length;
+    const activeDays = info.elapsed.filter(day => countFor(day) > 0).length;
+    const best = habits.reduce(
+        (longest, habit) => Math.max(longest, longestRun(habit.checks, info.elapsed)),
+        0,
+    );
+    const byHabit = {};
+    habits.forEach(habit => {
+        const count = habit.checks.filter(day => elapsed.has(day)).length;
+        byHabit[habit.id] = {
+            count,
+            pct: info.elapsed.length ? Math.round((count / info.elapsed.length) * 100) : 0,
+        };
+    });
+    return {
+        countFor,
+        checkIns,
+        possible,
+        pct: possible ? Math.round((checkIns / possible) * 100) : 0,
+        perfect,
+        activeDays,
+        best,
+        byHabit,
+    };
+}
+
+function HabitDashboard({ habits }) {
+    const info = yearInfo();
+    const data = yearStats(habits, info);
+
+    if (habits.length === 0) {
+        return (
+            <div className="panel life-panel">
+                <EmptyState
+                    icon={ListChecks}
+                    title="Nothing to chart yet"
+                    hint="Add a habit and start checking it off — the year fills in from your history."
+                />
+            </div>
+        );
+    }
+
+    return (
+        <div className="habit-dash">
+            <div className="life-stats">
+                <StatTile
+                    label="Completion"
+                    value={`${data.pct}%`}
+                    hint={`${data.checkIns} of ${data.possible} check-ins`}
+                    icon={Check}
+                    tint="#7fa650"
+                />
+                <StatTile
+                    label="Check-ins"
+                    value={data.checkIns}
+                    hint={`${data.activeDays} active day${data.activeDays === 1 ? '' : 's'}`}
+                    icon={CalendarCheck}
+                    tint="#6a9bd0"
+                />
+                <StatTile
+                    label="Perfect days"
+                    value={data.perfect}
+                    hint="Every habit done"
+                    icon={ListChecks}
+                    tint="#c9a227"
+                />
+                <StatTile
+                    label="Best streak"
+                    value={`${data.best}d`}
+                    hint="Longest run this year"
+                    icon={Flame}
+                    tint="#d97757"
+                />
+            </div>
+
+            <div className="panel life-panel habit-year-panel">
+                <div className="habit-year-head">
+                    <h3>Habit heatmaps <span>· {info.year}</span></h3>
+                    <small>One dot per week · darker means more days done</small>
+                </div>
+                <div className="habit-year-list">
+                    {habits.map(habit => {
+                        const row = data.byHabit[habit.id];
+                        const checked = new Set(habit.checks);
+                        return (
+                            <div className="habit-year-row" key={habit.id} style={{ '--habit-tint': habitColor(habit) }}>
+                                <div className="habit-year-info">
+                                    <span className="habit-dot" />
+                                    <div className="habit-year-name">
+                                        <b>{habit.name}</b>
+                                        <small>{habit.category} · {row.count}/{info.elapsed.length} days · {row.pct}%</small>
+                                    </div>
+                                </div>
+                                <div
+                                    className="habit-year-map"
+                                    role="img"
+                                    aria-label={`${habit.name} weekly heatmap for ${info.year}`}
+                                >
+                                    <div className="habit-year-months" aria-hidden="true">
+                                        {MONTH_SHORT.map(month => <span key={month}>{month}</span>)}
+                                    </div>
+                                    <div className="habit-year-dots">
+                                        {info.weeks.map((week, weekIndex) => {
+                                            const days = week.filter(day => day >= `${info.year}-01-01` && day <= `${info.year}-12-31`);
+                                            const past = days.filter(day => day <= info.today);
+                                            const done = past.filter(day => checked.has(day)).length;
+                                            const ratio = past.length ? done / past.length : 0;
+                                            const level = done === 0 ? 0 : ratio <= 0.25 ? 1 : ratio <= 0.5 ? 2 : ratio <= 0.8 ? 3 : 4;
+                                            const tip = past.length
+                                                ? `${formatDay(days[0])} · ${done}/${past.length} day${past.length === 1 ? '' : 's'} done`
+                                                : '';
+                                            return (
+                                                <i
+                                                    key={`${habit.id}-${weekIndex}`}
+                                                    className="habit-week-dot"
+                                                    data-level={level}
+                                                    title={tip}
+                                                />
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </div>
+    );
 }
 
 function HabitEditor({ habit, onClose, onSave, onDelete }) {
@@ -139,15 +320,9 @@ export default function HabitsPage() {
     const { ask, dialog } = useConfirm();
     const [habits, setHabits] = useCollection(HABITS_KEY);
     const [editing, setEditing] = useState(null);
+    const [view, setView] = useState('habits');
     // Computed per render so an app left open across midnight shows the new day.
     const week = weekDates();
-    const today = todayISO();
-    const monthPrefix = today.slice(0, 7);
-    const monthElapsed = Number(today.slice(8, 10)) || 1;
-    const last28 = useMemo(
-        () => Array.from({ length: 28 }, (_, index) => shiftISO(today, -(27 - index))),
-        [today],
-    );
 
     const doneByHabit = useMemo(() => {
         const map = {};
@@ -158,40 +333,18 @@ export default function HabitsPage() {
     }, [habits, week]);
 
     const stats = useMemo(() => {
-        const doneToday = habits.filter(habit => habit.checks.includes(today)).length;
+        const doneToday = habits.filter(habit => habit.checks.includes(todayISO())).length;
         const bestStreak = habits.reduce((best, habit) => Math.max(best, streakOf(habit.checks)), 0);
         const doneWeek = habits.reduce((sum, habit) => sum + (doneByHabit[habit.id] || 0), 0);
-        const monthDone = habits.reduce(
-            (sum, habit) => sum + habit.checks.filter(day => day.startsWith(monthPrefix)).length,
-            0,
-        );
-        const totalCheckIns = habits.reduce((sum, habit) => sum + habit.checks.length, 0);
-        const possibleWeek = habits.length * 7;
-        const possibleMonth = habits.length * monthElapsed;
+        const possible = habits.length * 7;
         return {
             active: habits.length,
             doneToday,
             bestStreak,
+            weekPct: possible ? Math.round((doneWeek / possible) * 100) : 0,
             doneWeek,
-            monthDone,
-            totalCheckIns,
-            weekPct: possibleWeek ? Math.round((doneWeek / possibleWeek) * 100) : 0,
-            monthPct: possibleMonth ? Math.round((monthDone / possibleMonth) * 100) : 0,
         };
-    }, [habits, doneByHabit, today, monthPrefix, monthElapsed]);
-
-    const heat = useMemo(() => {
-        const counts = last28.map(day => habits.filter(habit => habit.checks.includes(day)).length);
-        const checkIns = counts.reduce((sum, count) => sum + count, 0);
-        const perfect = habits.length ? counts.filter(count => count === habits.length).length : 0;
-        const possible = habits.length * last28.length;
-        return {
-            counts,
-            checkIns,
-            perfect,
-            pct: possible ? Math.round((checkIns / possible) * 100) : 0,
-        };
-    }, [habits, last28]);
+    }, [habits, doneByHabit]);
 
     const toggleDay = (habit, day) => {
         const done = habit.checks.includes(day);
@@ -233,59 +386,32 @@ export default function HabitsPage() {
     return (
         <div className="life-page habits-page">
             {dialog}
-            <PageHero>
+            <PageHero actionsInHeader>
+                <button
+                    type="button"
+                    className="life-btn habit-view-toggle"
+                    onClick={() => setView(current => current === 'dashboard' ? 'habits' : 'dashboard')}
+                    aria-label={view === 'dashboard' ? 'Back to habits' : 'Habit dashboard'}
+                    title={view === 'dashboard' ? 'Back to habits' : 'Habit dashboard'}
+                >
+                    {view === 'dashboard' ? <ListChecks size={15} /> : <LayoutDashboard size={15} />}
+                    <span className="life-btn-label">{view === 'dashboard' ? 'Habits' : 'Dashboard'}</span>
+                </button>
                 <button type="button" className="life-btn is-primary" onClick={() => setEditing(blankHabit())} aria-label="New habit">
                     <Plus size={15} /><span className="life-btn-label">New habit</span>
                 </button>
             </PageHero>
 
-            <div className="life-stats habits-stats">
+            {view === 'dashboard' ? (
+                <HabitDashboard habits={habits} />
+            ) : (
+            <>
+            <div className="life-stats">
                 <StatTile label="Active habits" value={stats.active} hint="Small routines, kept" icon={ListChecks} tint="#6a9bd0" />
                 <StatTile label="Done today" value={stats.doneToday} hint={stats.active ? `${stats.active - stats.doneToday} still to go` : 'Add the first one'} icon={CalendarCheck} tint="#7fa650" />
-                <StatTile label="This week" value={`${stats.weekPct}%`} hint={`${stats.doneWeek} check-ins so far`} icon={Check} tint="#c9a227" />
-                <StatTile label="This month" value={`${stats.monthPct}%`} hint={`${stats.monthDone} check-ins so far`} icon={CalendarCheck} tint="#5a7089" />
                 <StatTile label="Best streak" value={`${stats.bestStreak}d`} hint="Consecutive days" icon={Flame} tint="#d97757" />
-                <StatTile label="Total check-ins" value={stats.totalCheckIns} hint="Since you started" icon={ListChecks} tint="#8a5bd6" />
+                <StatTile label="This week" value={`${stats.weekPct}%`} hint={`${stats.doneWeek} check-ins so far`} icon={Check} tint="#c9a227" />
             </div>
-
-            {habits.length > 0 && (
-                <div className="panel life-panel habit-overview">
-                    <div className="habit-overview-head">
-                        <div>
-                            <h3>Last 4 weeks</h3>
-                            <p>
-                                <b>{heat.pct}%</b> completion · <b>{heat.checkIns}</b> check-ins · <b>{heat.perfect}</b> perfect day{heat.perfect === 1 ? '' : 's'}
-                            </p>
-                        </div>
-                        <div className="habit-overview-today">
-                            Today <b>{stats.doneToday}</b> / {stats.active}
-                        </div>
-                    </div>
-                    <div className="habit-heatmap" role="img" aria-label={`Last 28 days: ${heat.pct}% completion, ${heat.checkIns} check-ins`}>
-                        {last28.map((day, index) => {
-                            const count = heat.counts[index];
-                            const ratio = habits.length ? count / habits.length : 0;
-                            return (
-                                <span
-                                    key={day}
-                                    className={`habit-heat${habits.length && count === habits.length ? ' is-perfect' : ''}`}
-                                    style={{ '--heat': `${Math.round(ratio * 100)}%` }}
-                                    title={`${formatDay(day)} — ${count} of ${habits.length} habits`}
-                                />
-                            );
-                        })}
-                    </div>
-                    <div className="habit-heat-legend" aria-hidden="true">
-                        <span>Less</span>
-                        <i style={{ '--heat': '0%' }} />
-                        <i style={{ '--heat': '25%' }} />
-                        <i style={{ '--heat': '50%' }} />
-                        <i style={{ '--heat': '75%' }} />
-                        <i style={{ '--heat': '100%' }} />
-                        <span>More</span>
-                    </div>
-                </div>
-            )}
 
             <div className="panel life-panel">
                 <div className="life-scroll">
@@ -305,7 +431,6 @@ export default function HabitsPage() {
                             {habits.map(habit => {
                                 const streak = streakOf(habit.checks);
                                 const done = doneByHabit[habit.id] || 0;
-                                const monthCount = habit.checks.filter(day => day.startsWith(monthPrefix)).length;
                                 return (
                                     <div
                                         className="habit-row"
@@ -316,7 +441,7 @@ export default function HabitsPage() {
                                             <span className="habit-dot" />
                                             <div className="habit-title">
                                                 <b>{habit.name}</b>
-                                                <small>{habit.category} · {done}/{habit.target} this week · {monthCount} this month</small>
+                                                <small>{habit.category} · {done}/{habit.target} this week</small>
                                                 <Progress value={Math.round((done / Math.max(1, habit.target)) * 100)} tint={habitColor(habit)} />
                                             </div>
                                         </div>
@@ -363,6 +488,9 @@ export default function HabitsPage() {
                     )}
                 </div>
             </div>
+
+            </>
+            )}
 
             {editing && (
                 <HabitEditor

@@ -8710,92 +8710,7 @@ main > header .topbar-search {
    TRADING JOURNAL
    ========================================================================== */
 
-/* Habits: six numbers on a three-up grid, plus the four-week overview. */
-.habits-page .life-stats {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.habit-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.habit-overview-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.habit-overview-head h3 {
-  margin: 0 0 4px;
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--foreground);
-}
-
-.habit-overview-head p {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--muted-foreground);
-}
-
-.habit-overview-head b {
-  color: var(--foreground);
-}
-
-.habit-overview-today {
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-  white-space: nowrap;
-}
-
-.habit-overview-today b {
-  margin: 0 2px;
-  font-size: var(--text-lg);
-  letter-spacing: 0;
-  color: var(--foreground);
-}
-
-.habit-heatmap {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-  max-width: 430px;
-}
-
-.habit-heat {
-  aspect-ratio: 1;
-  border-radius: 4px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--success) var(--heat, 0%), var(--bg-inset));
-}
-
-.habit-heat.is-perfect {
-  border-color: color-mix(in srgb, var(--success) 55%, transparent);
-}
-
-.habit-heat-legend {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-2xs);
-  color: var(--muted-foreground);
-}
-
-.habit-heat-legend i {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  border: 1px solid var(--border-subtle);
-  background: color-mix(in srgb, var(--success) var(--heat), var(--bg-inset));
-}
+/* Habits: the dashboard uses the standard four-up stat grid. */
 
 /* Trading journal: a budget strip, a one-line composer, then cards. */
 .trade-budget-strip {
@@ -9132,23 +9047,6 @@ main > header .topbar-search {
   color: var(--destructive);
 }
 
-@media (max-width: 768px) {
-  /* Six numbers: three across on phones rather than a 4-up strip with two
-     orphaned tiles on the second row. */
-  .habits-page .life-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  }
-
-  .habit-overview-head {
-    align-items: flex-start;
-  }
-
-  .habit-heatmap {
-    max-width: none;
-    gap: 4px;
-  }
-}
-
 @media (max-width: 360px) {
   .habits-page .life-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
@@ -9196,5 +9094,551 @@ main > header .topbar-search {
   .trade-budget-strip .life-btn {
     margin-left: 0;
     width: 100%;
+  }
+}
+
+/* ==========================================================================
+   HABIT DASHBOARD
+   Week: a seven-day strip. Month: a calendar. Year: a scrollable 53-week
+   heatmap. Colour intensity is the share of habits checked that day.
+   ========================================================================== */
+
+.habit-dash {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  /* Let the heatmap card run down to the page footer on a desktop. The offset
+     is the app header, page hero and footer chrome around the life page. */
+  min-height: calc(100dvh - 159px);
+}
+
+.habit-dash-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Keep the Dashboard ↔ Habits toggle one width; only the label changes. */
+@media (min-width: 641px) {
+  .habit-view-toggle {
+    min-width: 132px;
+    justify-content: center;
+  }
+}
+
+.habit-dash .life-stat {
+  min-height: 0;
+  padding: 12px 14px;
+  gap: 2px;
+}
+
+.habit-dash .life-stat strong {
+  font-size: 26px;
+}
+
+.habit-dash .life-stat small {
+  font-size: 11.5px;
+}
+
+.habit-dash-range {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-dash-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.habit-dash-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.habit-dash-head span {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-dash-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.habit-dash-day {
+  --heat-ink: var(--foreground);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 88px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--success) var(--heat, 0%), var(--bg-inset));
+}
+
+.habit-dash-day.is-strong {
+  /* A filled cell is light in both themes; dark ink keeps every label legible. */
+  --heat-ink: #142014;
+}
+
+.habit-dash-day small {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--heat-ink);
+}
+
+.habit-dash-day b {
+  font-size: var(--text-md);
+  color: var(--heat-ink);
+}
+
+.habit-dash-day span {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--heat-ink);
+}
+
+.habit-dash-day.is-future {
+  opacity: 0.42;
+}
+
+.habit-dash-day.is-perfect {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+.habit-dash-day.is-blank {
+  border-color: transparent;
+  background: transparent;
+}
+
+.habit-dash-month {
+  max-width: none;
+}
+
+.habit-dash-month-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.habit-dash-month-head span {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.habit-dash-month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.habit-dash-month-grid .habit-dash-day {
+  min-height: 74px;
+}
+
+.habit-dash-year-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.habit-dash-year {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+}
+
+.habit-dash-year-week {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.habit-dash-year-cell {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--success) var(--heat, 0%), var(--bg-inset));
+}
+
+.habit-dash-year-cell.is-blank {
+  border-color: transparent;
+  background: transparent;
+}
+
+.habit-dash-year-cell.is-future {
+  opacity: 0.35;
+}
+
+.habit-dash-year-cell.is-perfect {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+.habit-dash-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-dash-legend i {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--success) var(--heat), var(--bg-inset));
+}
+
+.habit-dash-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.habit-dash-habits {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.habit-dash-habit {
+  display: grid;
+  grid-template-columns: 10px minmax(140px, 1.2fr) minmax(80px, 1.6fr) auto 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.habit-dash-habit:last-child {
+  border-bottom: none;
+}
+
+.habit-dash-habit .habit-dot {
+  margin-top: 0;
+}
+
+.habit-dash-habit-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.habit-dash-habit-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.habit-dash-habit-name small {
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-dash-habit-bar {
+  min-width: 0;
+}
+
+.habit-dash-habit-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-dash-habit-pct {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  text-align: right;
+  color: var(--foreground);
+}
+
+@media (max-width: 768px) {
+  .habit-dash {
+    gap: 14px;
+    /* Phones get the same footer-to-header fill as desktop; the smaller offset
+       accounts for the compact header and footer. */
+    min-height: calc(100dvh - 120px);
+  }
+
+  .habit-dash-list {
+    flex: none;
+  }
+
+  .habit-dash-habits {
+    overflow: visible;
+  }
+
+  .habit-dash-head {
+    align-items: flex-start;
+  }
+
+  .habit-dash-week {
+    gap: 4px;
+  }
+
+  .habit-dash-day {
+    min-height: 72px;
+    border-radius: var(--radius-sm);
+  }
+
+  .habit-dash-month-grid .habit-dash-day {
+    min-height: 56px;
+  }
+
+  .habit-dash-day b {
+    font-size: var(--text-sm);
+  }
+
+  .habit-dash-month-head,
+  .habit-dash-month-grid {
+    gap: 3px;
+  }
+
+  .habit-dash-year-cell {
+    width: 11px;
+    height: 11px;
+  }
+
+  .habit-dash-habit {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'dot name pct'
+      'bar bar bar';
+    gap: 6px 10px;
+    padding: 10px 2px;
+  }
+
+  .habit-dash-habit .habit-dot { grid-area: dot; }
+  .habit-dash-habit-name { grid-area: name; }
+  .habit-dash-habit-bar { grid-area: bar; }
+  .habit-dash-habit-pct { grid-area: pct; }
+  .habit-dash-habit-count { display: none; }
+}
+
+/* ==========================================================================
+   HABIT YEAR HEATMAPS
+   One row per habit, one small square per day of the year. The panel fills
+   the remaining desktop height and scrolls its rows inside.
+   ========================================================================== */
+
+.habit-year-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.habit-year-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.habit-year-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.habit-year-head h3 span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+
+.habit-year-head small {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-year-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.habit-year-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.habit-year-row:last-child {
+  border-bottom: none;
+}
+
+.habit-year-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.habit-year-info .habit-dot {
+  margin-top: 6px;
+}
+
+.habit-year-name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.habit-year-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.habit-year-name small {
+  font-size: var(--text-2xs);
+  color: var(--muted-foreground);
+}
+
+.habit-year-map {
+  min-width: 0;
+  padding-bottom: 2px;
+}
+
+/* One label per month, spread across the week strip for orientation. */
+.habit-year-months {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin-bottom: 7px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.habit-year-months span {
+  white-space: nowrap;
+}
+
+/* One dot per week. The dot fills its grid track, so the strip uses the full
+   width of the panel instead of hugging the habit name. */
+.habit-year-dots {
+  display: grid;
+  grid-template-columns: repeat(53, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(2px, 0.3vw, 5px);
+}
+
+.habit-week-dot {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bg-inset);
+}
+
+.habit-week-dot[data-level='1'] {
+  background: color-mix(in srgb, var(--habit-tint, var(--success)) 20%, var(--bg-inset));
+}
+
+.habit-week-dot[data-level='2'] {
+  background: color-mix(in srgb, var(--habit-tint, var(--success)) 42%, var(--bg-inset));
+}
+
+.habit-week-dot[data-level='3'] {
+  background: color-mix(in srgb, var(--habit-tint, var(--success)) 68%, var(--bg-inset));
+}
+
+.habit-week-dot[data-level='4'] {
+  background: var(--habit-tint, var(--success));
+}
+
+@media (max-width: 1100px) {
+  .habit-year-row {
+    grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .habit-year-panel {
+    flex: 1;
+    max-height: none;
+  }
+
+  .habit-year-list {
+    overflow-y: auto;
+  }
+
+  .habit-year-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px 2px;
+  }
+
+  /* A phone cannot fit 53 readable dots on one line; wrap the year into two
+     half-year rows so every dot gets roughly twice the diameter. */
+  .habit-year-months {
+    display: none;
+  }
+
+  .habit-year-dots {
+    grid-template-columns: repeat(27, minmax(0, 1fr));
+    gap: 2px;
+    row-gap: 7px;
+  }
+
+  .habit-year-dots::after {
+    content: 'Jan - Jun / Jul - Dec';
+    grid-column: 1 / -1;
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 8px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* Explain the two rows once, not under every habit. */
+  .habit-year-row:not(:first-child) .habit-year-dots::after {
+    content: none;
   }
 }
