@@ -3307,6 +3307,9 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
                     Needs · Wants · Savings
                 </div>
                 <div className="nws-head-actions">
+                    <span className="nws-income">
+                        Income <b>{plan?.income > 0 ? money(plan.income) : '—'}</b>
+                    </span>
                     <span className="pill">{monthLabel(plan?.month)}</span>
                     <button type="button" className="link" onClick={() => setEditing(v => !v)}>
                         {editing ? 'Cancel' : 'Edit split'}
