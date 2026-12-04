@@ -3140,8 +3140,9 @@ table tbody tr:hover {
 .nws-income b {
   margin-left: 5px;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  letter-spacing: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--foreground);
 }
 
@@ -3157,12 +3158,35 @@ table tbody tr:hover {
   white-space: nowrap;
 }
 
+.nws-plan-table td.num {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--foreground);
+}
+
 .nws-plan-table td.num small {
   display: inline-block;
-  margin-left: 6px;
-  font-size: 11px;
-  font-weight: 500;
+  margin-left: 7px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--muted-foreground);
+}
+
+/* The budget and the money left are the two figures to read first. */
+.nws-plan-table tbody td:nth-child(3),
+.nws-plan-table tbody td:nth-child(6) {
+  font-weight: 700;
+}
+
+.nws-plan-table tbody td:nth-child(6) {
+  color: var(--success-soft-foreground);
+}
+
+.nws-plan-table tbody td:nth-child(6).red-text {
+  color: var(--destructive);
 }
 
 .nws-plan-group {

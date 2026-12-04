@@ -3344,11 +3344,11 @@ function BudgetPlanPanel({ plan, busy, onSave }) {
                                     <td className="num">{money(group.budget)}</td>
                                     <td className="num">
                                         {money(group.spent)}
-                                        <small>{group.spent_pct}%</small>
+                                        {group.spent > 0 && <small>{group.spent_pct}%</small>}
                                     </td>
                                     <td className="num">
                                         <span className={group.over_allocated ? 'red-text' : ''}>{money(group.allocated)}</span>
-                                        <small>{group.allocated_pct}%</small>
+                                        {group.allocated > 0 && <small>{group.allocated_pct}%</small>}
                                     </td>
                                     <td className={`num${group.remaining < 0 ? ' red-text' : ''}`}>
                                         {group.budget ? money(group.remaining) : '—'}
