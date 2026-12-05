@@ -2430,122 +2430,126 @@ export default function App() {
              ════════════════════════════════════════════════════════════════════ */}
                     {page === 'Reports' && (
                         <div className="reports-layout">
-                            <section className="panel report-controls">
-                                <div className="report-ctrl-row">
-                                    <div>
-                                        <small>FINANCIAL ANALYSIS</small>
-                                        <h2>Performance &amp; Breakdown</h2>
-                                    </div>
-                                </div>
-
-                                {analytics && (
-                                    <div className="report-summary">
-                                        <div className="summary-stat">
-                                            <small>TOTAL INCOME</small>
-                                            <b className="green"><AnimatedNumber value={analytics.total_income} /></b>
-                                        </div>
-                                        <div className="summary-stat">
-                                            <small>TOTAL EXPENSE</small>
-                                            <b className="red-text"><AnimatedNumber value={analytics.total_expense} /></b>
-                                        </div>
-                                        <div className="summary-stat">
-                                            <small>NET SAVINGS</small>
-                                            <b className={analytics.total_income - analytics.total_expense >= 0 ? 'green' : 'red-text'}>
-                                                <AnimatedNumber value={analytics.total_income - analytics.total_expense} />
-                                            </b>
-                                        </div>
-                                        <div className="summary-stat">
-                                            <small>SAVINGS RATE</small>
-                                            <b>
-                                                {analytics.total_income
-                                                    ? (((analytics.total_income - analytics.total_expense) / analytics.total_income) * 100).toFixed(1)
-                                                    : 0}%
-                                            </b>
-                                        </div>
-                                        <div className="summary-stat">
-                                            <small>AVG EXPENSE / TXN</small>
-                                            <b className="red-text">
-                                                {money(analytics.avg_expense_per_txn ?? (tx.filter(t => t.kind === 'expense').length ? Math.round(analytics.total_expense / tx.filter(t => t.kind === 'expense').length) : 0))}
-                                            </b>
-                                        </div>
-                                        <div className="summary-stat">
-                                            <small>AVG INCOME / TXN</small>
-                                            <b className="green">
-                                                {money(analytics.avg_income_per_txn ?? (tx.filter(t => t.kind === 'income').length ? Math.round(analytics.total_income / tx.filter(t => t.kind === 'income').length) : 0))}
-                                            </b>
+                            {/* Financial analysis reads as a compact summary card
+                                beside the Needs / Wants / Savings breakdown. */}
+                            <div className="reports-top">
+                                <section className="panel report-controls">
+                                    <div className="report-ctrl-row">
+                                        <div>
+                                            <small>FINANCIAL ANALYSIS</small>
+                                            <h2>Performance &amp; Breakdown</h2>
                                         </div>
                                     </div>
-                                )}
-                            </section>
 
-                            {analytics?.group_breakdown?.length ? (() => {
-                                const outflow = analytics.total_outflow
-                                    ?? analytics.group_breakdown.reduce((sum, g) => sum + Number(g.amount || 0), 0);
-                                return (
-                                    <section className="panel report-chart-panel report-trend-full nws-report-panel">
-                                        <div className="card-head">
-                                            <div className="label">
-                                                <i className="ico"><Target size={16} /></i>
-                                                Needs · Wants · Savings
+                                    {analytics && (
+                                        <div className="report-summary">
+                                            <div className="summary-stat">
+                                                <small>TOTAL INCOME</small>
+                                                <b className="green"><AnimatedNumber value={analytics.total_income} /></b>
                                             </div>
-                                            <span className="pill">{range.label}</span>
+                                            <div className="summary-stat">
+                                                <small>TOTAL EXPENSE</small>
+                                                <b className="red-text"><AnimatedNumber value={analytics.total_expense} /></b>
+                                            </div>
+                                            <div className="summary-stat">
+                                                <small>NET SAVINGS</small>
+                                                <b className={analytics.total_income - analytics.total_expense >= 0 ? 'green' : 'red-text'}>
+                                                    <AnimatedNumber value={analytics.total_income - analytics.total_expense} />
+                                                </b>
+                                            </div>
+                                            <div className="summary-stat">
+                                                <small>SAVINGS RATE</small>
+                                                <b>
+                                                    {analytics.total_income
+                                                        ? (((analytics.total_income - analytics.total_expense) / analytics.total_income) * 100).toFixed(1)
+                                                        : 0}%
+                                                </b>
+                                            </div>
+                                            <div className="summary-stat">
+                                                <small>AVG EXPENSE / TXN</small>
+                                                <b className="red-text">
+                                                    {money(analytics.avg_expense_per_txn ?? (tx.filter(t => t.kind === 'expense').length ? Math.round(analytics.total_expense / tx.filter(t => t.kind === 'expense').length) : 0))}
+                                                </b>
+                                            </div>
+                                            <div className="summary-stat">
+                                                <small>AVG INCOME / TXN</small>
+                                                <b className="green">
+                                                    {money(analytics.avg_income_per_txn ?? (tx.filter(t => t.kind === 'income').length ? Math.round(analytics.total_income / tx.filter(t => t.kind === 'income').length) : 0))}
+                                                </b>
+                                            </div>
                                         </div>
-                                        {outflow > 0 ? (
-                                            <div className="nws-report-body">
-                                                <div className="nws-report-chart">
-                                                    <ResponsiveContainer width="100%" height="100%">
-                                                        <PieChart>
-                                                            <Pie
-                                                                data={analytics.group_breakdown}
-                                                                dataKey="amount"
-                                                                nameKey="label"
-                                                                innerRadius={55}
-                                                                outerRadius={90}
-                                                                paddingAngle={2}
-                                                                stroke="var(--card)"
-                                                                strokeWidth={2}
-                                                            >
-                                                                {analytics.group_breakdown.map(g => (
-                                                                    <Cell key={g.key} fill={budgetGroupMeta(g.key).color} />
-                                                                ))}
-                                                            </Pie>
-                                                            <Tooltip formatter={(val, name, item) => [
-                                                                `${money(val)} (${item?.payload?.pct || 0}%)`,
-                                                                name,
-                                                            ]} />
-                                                        </PieChart>
-                                                    </ResponsiveContainer>
+                                    )}
+                                </section>
+
+                                {analytics?.group_breakdown?.length ? (() => {
+                                    const outflow = analytics.total_outflow
+                                        ?? analytics.group_breakdown.reduce((sum, g) => sum + Number(g.amount || 0), 0);
+                                    return (
+                                        <section className="panel report-chart-panel nws-report-panel">
+                                            <div className="card-head">
+                                                <div className="label">
+                                                    <i className="ico"><Target size={16} /></i>
+                                                    Needs · Wants · Savings
                                                 </div>
-                                                <div className="pie-legend nws-report-legend">
-                                                    <div className="nws-report-total">
-                                                        <span>Total outflow</span>
-                                                        <b>{money(outflow)}</b>
+                                                <span className="pill">{range.label}</span>
+                                            </div>
+                                            {outflow > 0 ? (
+                                                <div className="nws-report-body">
+                                                    <div className="nws-report-chart">
+                                                        <ResponsiveContainer width="100%" height="100%">
+                                                            <PieChart>
+                                                                <Pie
+                                                                    data={analytics.group_breakdown}
+                                                                    dataKey="amount"
+                                                                    nameKey="label"
+                                                                    innerRadius={55}
+                                                                    outerRadius={90}
+                                                                    paddingAngle={2}
+                                                                    stroke="var(--card)"
+                                                                    strokeWidth={2}
+                                                                >
+                                                                    {analytics.group_breakdown.map(g => (
+                                                                        <Cell key={g.key} fill={budgetGroupMeta(g.key).color} />
+                                                                    ))}
+                                                                </Pie>
+                                                                <Tooltip formatter={(val, name, item) => [
+                                                                    `${money(val)} (${item?.payload?.pct || 0}%)`,
+                                                                    name,
+                                                                ]} />
+                                                            </PieChart>
+                                                        </ResponsiveContainer>
                                                     </div>
-                                                    {analytics.group_breakdown.map(g => {
-                                                        const meta = budgetGroupMeta(g.key);
-                                                        return (
-                                                            <div className="pie-legend-row" key={g.key}>
-                                                                <span className="pie-dot" style={{ background: meta.color }} />
-                                                                <span className="pie-cat">
-                                                                    {meta.label}
-                                                                    <small>
-                                                                        target {g.target_pct}%
-                                                                        {g.budget != null ? ` · budget ${money(g.budget)}` : ''}
-                                                                    </small>
-                                                                </span>
-                                                                <span className="pie-pct">{g.pct}%</span>
-                                                                <b className="pie-amt">{money(g.amount)}</b>
-                                                            </div>
-                                                        );
-                                                    })}
+                                                    <div className="pie-legend nws-report-legend">
+                                                        <div className="nws-report-total">
+                                                            <span>Total outflow</span>
+                                                            <b>{money(outflow)}</b>
+                                                        </div>
+                                                        {analytics.group_breakdown.map(g => {
+                                                            const meta = budgetGroupMeta(g.key);
+                                                            return (
+                                                                <div className="pie-legend-row" key={g.key}>
+                                                                    <span className="pie-dot" style={{ background: meta.color }} />
+                                                                    <span className="pie-cat">
+                                                                        {meta.label}
+                                                                        <small>
+                                                                            target {g.target_pct}%
+                                                                            {g.budget != null ? ` · budget ${money(g.budget)}` : ''}
+                                                                        </small>
+                                                                    </span>
+                                                                    <span className="pie-pct">{g.pct}%</span>
+                                                                    <b className="pie-amt">{money(g.amount)}</b>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ) : (
-                                            <div className="empty">No outflow recorded in this period.</div>
-                                        )}
-                                    </section>
-                                );
-                            })() : null}
+                                            ) : (
+                                                <div className="empty">No outflow recorded in this period.</div>
+                                            )}
+                                        </section>
+                                    );
+                                })() : null}
+                            </div>
 
                             <div className="reports-grid">
 

@@ -2379,6 +2379,70 @@ td > .empty {
   }
 }
 
+/* Reports: the analysis card is a compact companion to the Needs / Wants /
+   Savings donut, so the two share the top row instead of stacking full-width. */
+.reports-top {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.reports-top > .panel {
+  min-width: 0;
+}
+
+/* Without outflow there is no donut card; the analysis card takes the row. */
+.reports-top > .panel:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Header stays the same shape as the other cards, one size down. */
+.reports-top .report-ctrl-row {
+  margin-bottom: 14px;
+  gap: 10px;
+}
+
+.reports-top .report-ctrl-row h2 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+/* Six KPIs read as a 2 × 3 block inside the narrow card. */
+.reports-top .report-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px 14px;
+  padding-top: 14px;
+}
+
+.reports-top .summary-stat b {
+  font-size: 19px !important;
+}
+
+/* The secondary "target · budget" line is the first thing to clip when the
+   donut card gets narrower; let it wrap instead of losing the figure. */
+.reports-top .nws-report-legend .pie-cat {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+@media (max-width: 1100px) {
+  .reports-top {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-top .report-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .reports-top .report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
 /* The floating search scrolls with the page: nothing overlaps content. */
 [data-theme='dark'] main > header,
 [data-theme='light'] main > header,
