@@ -6,8 +6,8 @@ Nirvaah is a responsive personal finance MVP with a modular fintech dashboard in
 
 How this repository is built and reviewed lives in [`docs/engineering/`](docs/engineering/):
 coding and API standards, architecture, database rules, security posture, testing
-expectations, the assistant's engineering contract, and a Definition of Done
-(including the known-debt ratchet). CI runs the checks described in
+expectations, release and image-tag rules, the assistant's engineering contract,
+and a Definition of Done (including the known-debt ratchet). CI runs the checks described in
 `TESTING_STANDARDS.md` on every pull request.
 
 ## Stack
@@ -68,23 +68,29 @@ See `infra/aws/README.md` for the architecture, runbook and cost breakdown.
 
 ## Versioning & Docker Hub
 
-Nirvaah is at **1.4.11**. One number lives in `frontend/package.json`; `VERSION`
-mirrors it for humans and CI, the API reports it at `GET /api/version`, and the
-app footer prints it next to the tagline.
+Nirvaah has two independent version lines. The **frontend** is at **1.4.11**
+(`frontend/package.json`, mirrored by the root `VERSION`; the app footer prints
+it), and the **API + backup** line is at **1.4.6** (`APP_VERSION`, reported by
+`GET /api/version`). A UI-only release moves the frontend; an API release moves
+the other line.
+
+The full policy — tag scheme, N-2 retention, release and rollback runbook — is
+[`docs/engineering/RELEASE_STANDARDS.md`](docs/engineering/RELEASE_STANDARDS.md).
 
 Publish images (Docker Hub account `lightsspeed` by default):
 
 ```bash
 docker login                                   # token, not your password
 ./release.sh                                   # version from package.json
-./release.sh 1.0.1                             # explicit version
+./release.sh 1.4.12                            # explicit version
 NAMESPACE=myorg ./release.sh                   # different account/org
 SKIP_PUSH=1 ./release.sh                       # build + tag only
 ```
 
 Each service is tagged two ways — the exact release, `1.4.11`, and the moving
 minor line, `1.4`. There is no `latest` tag: every deployment pins an exact
-version, so a mutable alias would only hide which build is running.
+version, so a mutable alias would only hide which build is running. Only the
+current release and the one before it are kept (see `RELEASE_STANDARDS.md`).
 
 | image | size |
 |---|---|
@@ -95,8 +101,8 @@ version, so a mutable alias would only hide which build is running.
 Run the published stack instead of building locally:
 
 ```bash
-DOCKER_NAMESPACE=lightsspeed APP_VERSION=1.0.0 docker compose pull
-DOCKER_NAMESPACE=lightsspeed APP_VERSION=1.0.0 docker compose up -d
+DOCKER_NAMESPACE=lightsspeed APP_VERSION=1.4.6 FRONTEND_TAG=1.4.11 docker compose pull
+DOCKER_NAMESPACE=lightsspeed APP_VERSION=1.4.6 FRONTEND_TAG=1.4.11 docker compose up -d
 ```
 
 (The compose services carry `image:` names, so `pull` fetches the published tags;
@@ -129,9 +135,9 @@ Every image carries OCI labels, so the question is one command:
 
 ```bash
 docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
-    lightsspeed/nirvaah-backend:1.0.0
+    lightsspeed/nirvaah-backend:1.4.6
 docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' \
-    lightsspeed/nirvaah-frontend:1.0.0
+    lightsspeed/nirvaah-frontend:1.4.11
 ```
 
 Compare that to `git rev-parse HEAD`. `release.sh` fills the revision from the

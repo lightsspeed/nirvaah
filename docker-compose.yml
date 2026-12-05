@@ -99,7 +99,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: ${DOCKER_NAMESPACE:-lightsspeed}/nirvaah-frontend:${APP_VERSION:-1.1.1}
+    image: ${DOCKER_NAMESPACE:-lightsspeed}/nirvaah-frontend:${FRONTEND_TAG:-${APP_VERSION:-1.1.1}}
     build:
       context: ./frontend
       args:
