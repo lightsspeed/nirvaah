@@ -68,7 +68,7 @@ See `infra/aws/README.md` for the architecture, runbook and cost breakdown.
 
 ## Versioning & Docker Hub
 
-Nirvaah is at **1.0.0**. One number lives in `frontend/package.json`; `VERSION`
+Nirvaah is at **1.4.11**. One number lives in `frontend/package.json`; `VERSION`
 mirrors it for humans and CI, the API reports it at `GET /api/version`, and the
 app footer prints it next to the tagline.
 
@@ -82,7 +82,9 @@ NAMESPACE=myorg ./release.sh                   # different account/org
 SKIP_PUSH=1 ./release.sh                       # build + tag only
 ```
 
-Each service is tagged three ways — `1.0.0`, `1.0`, `latest`:
+Each service is tagged two ways — the exact release, `1.4.11`, and the moving
+minor line, `1.4`. There is no `latest` tag: every deployment pins an exact
+version, so a mutable alias would only hide which build is running.
 
 | image | size |
 |---|---|

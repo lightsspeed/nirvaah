@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ── Nirvaah release ─────────────────────────────────────────────────────────
-# Builds the three images, tags them with the release version, the minor line
-# and latest, then pushes them to Docker Hub.
+# Builds the three images, tags them with the release version and the minor
+# line, then pushes them to Docker Hub. There is deliberately no `latest`
+# tag: a mutable alias hides which build is running, and every deployment
+# pins an exact version anyway.
 #
 #   ./release.sh                      # version from frontend/package.json
 #   ./release.sh 1.0.1                # explicit version
@@ -33,16 +35,18 @@ APP_VERSION="$VERSION" DOCKER_NAMESPACE="$NAMESPACE" \
 
 for svc in "${SERVICES[@]}"; do
     base="${NAMESPACE}/nirvaah-${svc}"
-    for tag in "${VERSION}" "${MINOR}" latest; do
+    # Push each tag explicitly: --all-tags would also upload stray local tags
+    # (including a leftover `latest`) that should never reach the registry.
+    for tag in "${VERSION}" "${MINOR}"; do
         docker tag "docker.io/${NAMESPACE}/nirvaah-${svc}:${VERSION}" "${base}:${tag}"
+        if [[ "${SKIP_PUSH:-0}" != "1" ]]; then
+            docker push "${base}:${tag}"
+        fi
     done
-    if [[ "${SKIP_PUSH:-0}" != "1" ]]; then
-        docker push --all-tags "${base}"
-    fi
 done
 
 echo
 echo "✔ pushed:"
 for svc in "${SERVICES[@]}"; do
-    echo "   docker.io/${NAMESPACE}/nirvaah-${svc}:${VERSION} (+ ${MINOR}, latest)"
+    echo "   docker.io/${NAMESPACE}/nirvaah-${svc}:${VERSION} (+ ${MINOR})"
 done
