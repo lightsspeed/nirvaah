@@ -2379,11 +2379,11 @@ td > .empty {
   }
 }
 
-/* Reports: analysis (compact), the Needs / Wants / Savings donut and the
-   payment-channel tiles share one row instead of stacking full-width. */
+/* Reports: analysis and Needs / Wants / Savings are an equal pair at the top
+   of the page, so both cards carry the same width. */
 .reports-top {
   display: grid;
-  grid-template-columns: minmax(250px, 280px) minmax(0, 1fr) minmax(0, 1.3fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-items: stretch;
 }
@@ -2392,116 +2392,56 @@ td > .empty {
   min-width: 0;
 }
 
-/* Without outflow there is no donut card; the analysis card takes the row. */
-.reports-top > .panel:only-child {
-  grid-column: 1 / -1;
-}
-
-/* No donut means two cards: they split the row instead of leaving a gap. */
-.reports-top:not(:has(.nws-report-panel)) {
-  grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
-}
-
 /* Header stays the same shape as the other cards, one size down. */
 .reports-top .report-ctrl-row {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   gap: 10px;
 }
 
 .reports-top .report-ctrl-row h2 {
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1.25;
 }
 
-/* Six KPIs read as a 2 × 3 block inside the narrow card; the block settles
-   at the bottom so the three cards finish on the same line. */
+/* The KPI block takes the card's spare height and centres itself there, so
+   the pair of cards finishes level without a block of dead space. */
 .reports-top .report-controls {
   display: flex;
   flex-direction: column;
 }
 
+/* Six KPIs balance as 3 x 2 in a half-width card. */
 .reports-top .report-summary {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 10px 14px;
-  padding-top: 14px;
-  margin-top: auto;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 12px 16px;
+  flex: 1;
+  align-content: center;
 }
 
 .reports-top .summary-stat b {
-  font-size: 19px !important;
+  font-size: 20px !important;
 }
 
-/* The secondary "target · budget" line is the first thing to clip when the
-   donut card gets narrower; let it wrap instead of losing the figure. */
+/* The secondary "target . budget" line wraps instead of clipping. */
 .reports-top .nws-report-legend .pie-cat {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
 }
 
-/* In the narrow middle card the budget line gets its own row. */
-.reports-top .nws-report-legend .pie-cat small {
-  display: block;
-  margin-left: 0;
-}
-
-/* In the narrow middle card the donut sits above its legend. */
+/* In a half-width card the donut sits above a full-width legend, so every
+   legend line stays on one row. */
 .reports-top .nws-report-body {
   grid-template-columns: minmax(0, 1fr);
 }
 
 .reports-top .nws-report-chart {
-  height: clamp(150px, 10.5vw, 190px);
+  height: 150px;
 }
 
-/* Five channel tiles become a 2 × 2 block with the net-flow list across
-   the full card, and the numerals drop a size to fit the narrow column. */
-.reports-top .payment-insights-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px !important;
-  margin-top: 0;
-}
-
-.reports-top .payment-insights-grid .channel-net-card {
-  grid-column: 1 / -1;
-}
-
-.reports-top .payment-insight-card {
-  padding: 10px 12px !important;
-  gap: 6px !important;
-}
-
-.reports-top .payment-insight-card small {
-  font-size: 10px;
-  letter-spacing: 0.03em;
-}
-
-.reports-top .insight-val {
-  font-size: 18px !important;
-}
-
-.reports-top .insight-sub,
-.reports-top .insight-pct {
-  font-size: 11px !important;
-}
-
-.reports-top .insight-badge-row {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-
-/* Below three-up the channels take their own row under analysis + donut. */
-@media (max-width: 1479px) {
+@media (max-width: 1200px) {
   .reports-top {
-    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
-  }
-
-  .reports-top:not(:has(.nws-report-panel)) {
-    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
-  }
-
-  .reports-top > .reports-channels {
-    grid-column: 1 / -1;
+    grid-template-columns: 1fr;
   }
 
   .reports-top .nws-report-body {
@@ -2511,64 +2451,21 @@ td > .empty {
   .reports-top .nws-report-chart {
     height: 210px;
   }
-
-  .reports-top .nws-report-legend .pie-cat small {
-    display: inline;
-    margin-left: 6px;
-  }
-
-  .reports-top .payment-insights-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .reports-top .payment-insights-grid .channel-net-card {
-    grid-column: 1 / -1;
-  }
 }
 
-@media (max-width: 1100px) {
-  .reports-top,
-  .reports-top:not(:has(.nws-report-panel)) {
-    grid-template-columns: 1fr;
-  }
-
-  .reports-top > .reports-channels {
-    grid-column: auto;
-  }
-
-  .reports-top .report-summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    margin-top: 0;
-  }
-}
-
-@media (max-width: 900px) {
-  .reports-top .payment-insights-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .reports-top .report-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
 @media (max-width: 640px) {
+  .reports-top .report-summary {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
   .reports-top .nws-report-body {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .reports-top .nws-report-chart {
-    height: 200px;
-  }
-
-  .reports-top .payment-insights-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .reports-top .payment-insights-grid .channel-net-card {
-    grid-column: auto;
   }
 }
 

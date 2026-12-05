@@ -2549,96 +2549,6 @@ export default function App() {
                                         </section>
                                     );
                                 })() : null}
-                                {/* Payment Channel Insights sits beside the donut. */}
-                                <section className="panel report-chart-panel reports-channels">
-                                    <div className="card-head">
-                                        <div className="label"><i className="ico"><Landmark size={16} /></i>Payment Channel Insights</div>
-                                        <span className="pill">Channel Metrics</span>
-                                    </div>
-                                    <div className="payment-insights-grid">
-                                        <div className="payment-insight-card">
-                                            <small>PRIMARY SPEND CHANNEL</small>
-                                            {paymentBreakdown.find(x => x.amount > 0) ? (
-                                                <>
-                                                    <div className="insight-badge-row">
-                                                        <span className="pay-badge-colored" style={getPaymentStyle(paymentBreakdown[0].payment_method)}>
-                                                            {paymentBreakdown[0].payment_method}
-                                                        </span>
-                                                        <span className="insight-pct red-badge">{paymentBreakdown[0].pct}% of spends</span>
-                                                    </div>
-                                                    <b className="insight-val red-text">{money(paymentBreakdown[0].amount)}</b>
-                                                    <span className="insight-sub">{paymentBreakdown[0].exp_txns || paymentBreakdown[0].txns} {(paymentBreakdown[0].exp_txns || paymentBreakdown[0].txns) === 1 ? 'outflow transaction' : 'outflow transactions'}</span>
-                                                </>
-                                            ) : <span className="muted">No data</span>}
-                                        </div>
-                                        <div className="payment-insight-card">
-                                            <small>TOP INFLOW CHANNEL</small>
-                                            {(() => {
-                                                const topInc = [...paymentBreakdown].sort((a, b) => b.income - a.income).find(x => x.income > 0);
-                                                return topInc ? (
-                                                    <>
-                                                        <div className="insight-badge-row">
-                                                            <span className="pay-badge-colored" style={getPaymentStyle(topInc.payment_method)}>{topInc.payment_method}</span>
-                                                            <span className="insight-pct green-badge">Primary deposit</span>
-                                                        </div>
-                                                        <b className="insight-val green">{money(topInc.income)}</b>
-                                                        <span className="insight-sub">{topInc.inc_txns || topInc.txns} {(topInc.inc_txns || topInc.txns) === 1 ? 'income transaction' : 'income transactions'}</span>
-                                                    </>
-                                                ) : <span className="muted">No income in period</span>;
-                                            })()}
-                                        </div>
-                                        <div className="payment-insight-card">
-                                            <small>CHANNEL UTILIZATION</small>
-                                            <b className="insight-val">{paymentBreakdown.filter(x => x.txns > 0).length} active methods</b>
-                                            <div className="insight-sub" style={{ marginTop: 4 }}>
-                                                Total <b>{paymentBreakdown.reduce((s, x) => s + x.txns, 0)}</b> transactions across channels
-                                            </div>
-                                        </div>
-                                        <div className="payment-insight-card">
-                                            <small>AVERAGE TICKET SIZE</small>
-                                            {(() => {
-                                                const totalExp = paymentBreakdown.reduce((s, x) => s + x.amount, 0);
-                                                const expTxns = tx.filter(t => t.kind === 'expense').length;
-                                                return (
-                                                    <>
-                                                        <b className="insight-val">{money(expTxns ? Math.round(totalExp / expTxns) : 0)}</b>
-                                                        <span className="insight-sub">Average per expense transaction</span>
-                                                    </>
-                                                );
-                                            })()}
-                                        </div>
-                                        <div className="payment-insight-card channel-net-card">
-                                            <small>NET FLOW BY CHANNEL</small>
-                                            <div className="channel-net-list">
-                                                {[...paymentBreakdown].sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).slice(0, 4).map(x => {
-                                                    const positive = x.net >= 0;
-                                                    const maxNet = Math.max(...paymentBreakdown.map(p => Math.abs(p.net)), 1);
-                                                    return (
-                                                        <button
-                                                            key={x.payment_method}
-                                                            type="button"
-                                                            className="channel-net-row"
-                                                            onClick={() => setSelectedPaymentDetail(x.payment_method)}
-                                                            title={`View ${x.payment_method} transactions`}
-                                                        >
-                                                            <span className="channel-net-name">{x.payment_method}</span>
-                                                            <span className="channel-net-track">
-                                                                <i
-                                                                    className={positive ? 'is-pos' : 'is-neg'}
-                                                                    style={{ width: `${Math.max(6, (Math.abs(x.net) / maxNet) * 100)}%` }}
-                                                                />
-                                                            </span>
-                                                            <b className={positive ? 'is-pos' : 'is-neg'}>
-                                                                {positive ? '+' : '−'}{money(Math.abs(x.net))}
-                                                            </b>
-                                                        </button>
-                                                    );
-                                                })}
-                                                {!paymentBreakdown.length && <span className="muted">No channels in period</span>}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
                             </div>
 
                             <div className="reports-grid">
@@ -2990,6 +2900,97 @@ export default function App() {
                                     ) : (
                                         <div className="empty">No payment spends recorded in the selected period.</div>
                                     )}
+                                </section>
+
+                                {/* Payment Channel Insights */}
+                                <section className="panel report-chart-panel report-full">
+                                    <div className="card-head">
+                                        <div className="label"><i className="ico"><Landmark size={16} /></i>Payment Channel Insights</div>
+                                        <span className="pill">Channel Metrics</span>
+                                    </div>
+                                    <div className="payment-insights-grid">
+                                        <div className="payment-insight-card">
+                                            <small>PRIMARY SPEND CHANNEL</small>
+                                            {paymentBreakdown.find(x => x.amount > 0) ? (
+                                                <>
+                                                    <div className="insight-badge-row">
+                                                        <span className="pay-badge-colored" style={getPaymentStyle(paymentBreakdown[0].payment_method)}>
+                                                            {paymentBreakdown[0].payment_method}
+                                                        </span>
+                                                        <span className="insight-pct red-badge">{paymentBreakdown[0].pct}% of spends</span>
+                                                    </div>
+                                                    <b className="insight-val red-text">{money(paymentBreakdown[0].amount)}</b>
+                                                    <span className="insight-sub">{paymentBreakdown[0].exp_txns || paymentBreakdown[0].txns} {(paymentBreakdown[0].exp_txns || paymentBreakdown[0].txns) === 1 ? 'outflow transaction' : 'outflow transactions'}</span>
+                                                </>
+                                            ) : <span className="muted">No data</span>}
+                                        </div>
+                                        <div className="payment-insight-card">
+                                            <small>TOP INFLOW CHANNEL</small>
+                                            {(() => {
+                                                const topInc = [...paymentBreakdown].sort((a, b) => b.income - a.income).find(x => x.income > 0);
+                                                return topInc ? (
+                                                    <>
+                                                        <div className="insight-badge-row">
+                                                            <span className="pay-badge-colored" style={getPaymentStyle(topInc.payment_method)}>{topInc.payment_method}</span>
+                                                            <span className="insight-pct green-badge">Primary deposit</span>
+                                                        </div>
+                                                        <b className="insight-val green">{money(topInc.income)}</b>
+                                                        <span className="insight-sub">{topInc.inc_txns || topInc.txns} {(topInc.inc_txns || topInc.txns) === 1 ? 'income transaction' : 'income transactions'}</span>
+                                                    </>
+                                                ) : <span className="muted">No income in period</span>;
+                                            })()}
+                                        </div>
+                                        <div className="payment-insight-card">
+                                            <small>CHANNEL UTILIZATION</small>
+                                            <b className="insight-val">{paymentBreakdown.filter(x => x.txns > 0).length} active methods</b>
+                                            <div className="insight-sub" style={{ marginTop: 4 }}>
+                                                Total <b>{paymentBreakdown.reduce((s, x) => s + x.txns, 0)}</b> transactions across channels
+                                            </div>
+                                        </div>
+                                        <div className="payment-insight-card">
+                                            <small>AVERAGE TICKET SIZE</small>
+                                            {(() => {
+                                                const totalExp = paymentBreakdown.reduce((s, x) => s + x.amount, 0);
+                                                const expTxns = tx.filter(t => t.kind === 'expense').length;
+                                                return (
+                                                    <>
+                                                        <b className="insight-val">{money(expTxns ? Math.round(totalExp / expTxns) : 0)}</b>
+                                                        <span className="insight-sub">Average per expense transaction</span>
+                                                    </>
+                                                );
+                                            })()}
+                                        </div>
+                                        <div className="payment-insight-card channel-net-card">
+                                            <small>NET FLOW BY CHANNEL</small>
+                                            <div className="channel-net-list">
+                                                {[...paymentBreakdown].sort((a, b) => Math.abs(b.net) - Math.abs(a.net)).slice(0, 4).map(x => {
+                                                    const positive = x.net >= 0;
+                                                    const maxNet = Math.max(...paymentBreakdown.map(p => Math.abs(p.net)), 1);
+                                                    return (
+                                                        <button
+                                                            key={x.payment_method}
+                                                            type="button"
+                                                            className="channel-net-row"
+                                                            onClick={() => setSelectedPaymentDetail(x.payment_method)}
+                                                            title={`View ${x.payment_method} transactions`}
+                                                        >
+                                                            <span className="channel-net-name">{x.payment_method}</span>
+                                                            <span className="channel-net-track">
+                                                                <i
+                                                                    className={positive ? 'is-pos' : 'is-neg'}
+                                                                    style={{ width: `${Math.max(6, (Math.abs(x.net) / maxNet) * 100)}%` }}
+                                                                />
+                                                            </span>
+                                                            <b className={positive ? 'is-pos' : 'is-neg'}>
+                                                                {positive ? '+' : '−'}{money(Math.abs(x.net))}
+                                                            </b>
+                                                        </button>
+                                                    );
+                                                })}
+                                                {!paymentBreakdown.length && <span className="muted">No channels in period</span>}
+                                            </div>
+                                        </div>
+                                    </div>
                                 </section>
 
                                 {/* ── ROW 4: Detailed Breakdown Table ── */}
