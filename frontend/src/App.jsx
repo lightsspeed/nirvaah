@@ -2502,8 +2502,8 @@ export default function App() {
                                                                     data={analytics.group_breakdown}
                                                                     dataKey="amount"
                                                                     nameKey="label"
-                                                                    innerRadius={55}
-                                                                    outerRadius={90}
+                                                                    innerRadius="58%"
+                                                                    outerRadius="95%"
                                                                     paddingAngle={2}
                                                                     stroke="var(--card)"
                                                                     strokeWidth={2}
