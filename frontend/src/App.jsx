@@ -525,15 +525,23 @@ function DateRangeFilter({ range, onChange, txRange }) {
         const trigger = popoverRef.current?.querySelector('.date-range-trigger');
         if (!trigger) return;
         const r = trigger.getBoundingClientRect();
-        const width = Math.min(340, window.innerWidth - 24);
-        const left = Math.min(Math.max(12, r.right - width), window.innerWidth - width - 12);
-        const spaceBelow = window.innerHeight - r.bottom - 12;
-        const up = spaceBelow < 300 && r.top > spaceBelow;
+        const vw = window.visualViewport?.width ?? window.innerWidth;
+        const vh = window.visualViewport?.height ?? window.innerHeight;
+        const margin = 12;
+        const width = Math.min(340, vw - margin * 2);
+        const left = Math.min(Math.max(margin, r.right - width), vw - width - margin);
+        // Room on either side of the trigger, margins included.
+        const spaceBelow = vh - r.bottom - margin * 2;
+        const spaceAbove = r.top - margin * 2;
+        // Open upwards only when the space below is genuinely tight and the
+        // space above is larger; never let the panel run past the viewport.
+        const up = spaceBelow < 260 && spaceAbove > spaceBelow;
+        const available = Math.min(560, Math.max(120, up ? spaceAbove : spaceBelow));
         setPanelPos({
             left,
             width,
-            ...(up ? { bottom: window.innerHeight - r.top + 6 } : { top: r.bottom + 6 }),
-            maxHeight: Math.max(220, Math.min(560, (up ? r.top : spaceBelow) - 12)),
+            ...(up ? { bottom: vh - r.top + 6 } : { top: r.bottom + 6 }),
+            maxHeight: available,
         });
     };
 

@@ -6158,13 +6158,16 @@ main > header .topbar-search {
   color: var(--muted-foreground) !important;
 }
 
-/* Dropdowns moved back down, into the body under the header */
+/* Dropdowns moved back down, into the body under the header.
+   The row sits inside .content, which scrolls and clips; a negative top
+   margin was cutting the top of the date chip (and its focus ring) off. */
 .page-filters {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin: -4px 0 18px;
+  margin: 0 0 18px;
+  padding-top: 4px;
 }
 
 .heading-actions { display: none !important; }
