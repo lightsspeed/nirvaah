@@ -2379,11 +2379,11 @@ td > .empty {
   }
 }
 
-/* Reports: the analysis card is a compact companion to the Needs / Wants /
-   Savings donut, so the two share the top row instead of stacking full-width. */
+/* Reports: analysis (compact), the Needs / Wants / Savings donut and the
+   payment-channel tiles share one row instead of stacking full-width. */
 .reports-top {
   display: grid;
-  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(250px, 280px) minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 18px;
   align-items: stretch;
 }
@@ -2397,6 +2397,11 @@ td > .empty {
   grid-column: 1 / -1;
 }
 
+/* No donut means two cards: they split the row instead of leaving a gap. */
+.reports-top:not(:has(.nws-report-panel)) {
+  grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
+}
+
 /* Header stays the same shape as the other cards, one size down. */
 .reports-top .report-ctrl-row {
   margin-bottom: 14px;
@@ -2408,11 +2413,18 @@ td > .empty {
   line-height: 1.25;
 }
 
-/* Six KPIs read as a 2 × 3 block inside the narrow card. */
+/* Six KPIs read as a 2 × 3 block inside the narrow card; the block settles
+   at the bottom so the three cards finish on the same line. */
+.reports-top .report-controls {
+  display: flex;
+  flex-direction: column;
+}
+
 .reports-top .report-summary {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px 14px;
   padding-top: 14px;
+  margin-top: auto;
 }
 
 .reports-top .summary-stat b {
@@ -2427,19 +2439,136 @@ td > .empty {
   text-overflow: clip;
 }
 
-@media (max-width: 1100px) {
+/* In the narrow middle card the budget line gets its own row. */
+.reports-top .nws-report-legend .pie-cat small {
+  display: block;
+  margin-left: 0;
+}
+
+/* In the narrow middle card the donut sits above its legend. */
+.reports-top .nws-report-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.reports-top .nws-report-chart {
+  height: clamp(150px, 10.5vw, 190px);
+}
+
+/* Five channel tiles become a 2 × 2 block with the net-flow list across
+   the full card, and the numerals drop a size to fit the narrow column. */
+.reports-top .payment-insights-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px !important;
+  margin-top: 0;
+}
+
+.reports-top .payment-insights-grid .channel-net-card {
+  grid-column: 1 / -1;
+}
+
+.reports-top .payment-insight-card {
+  padding: 10px 12px !important;
+  gap: 6px !important;
+}
+
+.reports-top .payment-insight-card small {
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+
+.reports-top .insight-val {
+  font-size: 18px !important;
+}
+
+.reports-top .insight-sub,
+.reports-top .insight-pct {
+  font-size: 11px !important;
+}
+
+.reports-top .insight-badge-row {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* Below three-up the channels take their own row under analysis + donut. */
+@media (max-width: 1479px) {
   .reports-top {
+    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
+  }
+
+  .reports-top:not(:has(.nws-report-panel)) {
+    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr);
+  }
+
+  .reports-top > .reports-channels {
+    grid-column: 1 / -1;
+  }
+
+  .reports-top .nws-report-body {
+    grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  }
+
+  .reports-top .nws-report-chart {
+    height: 210px;
+  }
+
+  .reports-top .nws-report-legend .pie-cat small {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  .reports-top .payment-insights-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .reports-top .payment-insights-grid .channel-net-card {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .reports-top,
+  .reports-top:not(:has(.nws-report-panel)) {
     grid-template-columns: 1fr;
+  }
+
+  .reports-top > .reports-channels {
+    grid-column: auto;
   }
 
   .reports-top .report-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .reports-top .payment-insights-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
   .reports-top .report-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .reports-top .nws-report-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reports-top .nws-report-chart {
+    height: 200px;
+  }
+
+  .reports-top .payment-insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reports-top .payment-insights-grid .channel-net-card {
+    grid-column: auto;
   }
 }
 
